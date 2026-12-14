@@ -39,6 +39,11 @@ public abstract class OtelInstrumentation extends InstrumentationModule {
     private static String[] additionalNames(LuceeInstrumentation instrumentation) {
         List<String> names = new ArrayList<>(instrumentation.getInstrumentationGroupNames());
         names.remove(names.size() - 1);
+        if (!instrumentation.getSwitches().isEmpty()) {
+            // switched on one by one: "lucee" switches on all of the others, and not these (a name that is set turns on
+            // every module that has it)
+            names.remove("lucee");
+        }
         return names.toArray(new String[0]);
     }
 
@@ -46,6 +51,11 @@ public abstract class OtelInstrumentation extends InstrumentationModule {
      * Off until one of its switches is on, {@code otel.instrumentation.lucee-<switch>.enabled=true}. The agent reads
      * the property of the module itself too: this is for the module that goes on with any of the switches.
      */
+    @Override
+    public boolean defaultEnabled() {
+        return instrumentation.getSwitches().isEmpty() && super.defaultEnabled();
+    }
+
     @Override
     public boolean defaultEnabled(ConfigProperties config) {
         if (instrumentation.getSwitches().isEmpty()) {

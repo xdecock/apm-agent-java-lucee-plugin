@@ -33,7 +33,13 @@ class OtelModuleTest {
             }
         }
         // several modules may share a name: disabling the name disables them all
-        assertThat(adapted).hasSameSizeAs(LuceeInstrumentations.all());
+        List<String> expected = new ArrayList<>();
+        for (LuceeInstrumentation i : LuceeInstrumentations.all()) {
+            List<String> groups = new ArrayList<>(i.getInstrumentationGroupNames());
+            String last = groups.get(groups.size() - 1);
+            expected.add(last.startsWith("lucee") ? last : "lucee-" + last);
+        }
+        assertThat(adapted).containsExactlyInAnyOrderElementsOf(expected);
     }
 
     /** The groups of the instrumentations are the names that enable and disable the modules. */
@@ -68,7 +74,8 @@ class OtelModuleTest {
         try (URLClassLoader api = new URLClassLoader(new URL[]{new File(System.getProperty("tracing.api.jar")).toURI().toURL()}, null)) {
             Set<String> expected = signatures(api.loadClass("org.lucee.apm.Tracing"));
             assertThat(expected).isNotEmpty();
-            assertThat(signatures(Tracing.class)).containsAll(expected);
+            // the same, not more: a method that is only here is one that the instrumentations can't call on the other agent
+            assertThat(signatures(Tracing.class)).isEqualTo(expected);
         }
     }
 

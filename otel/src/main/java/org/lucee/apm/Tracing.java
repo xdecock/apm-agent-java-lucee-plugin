@@ -100,17 +100,25 @@ public final class Tracing {
         String name = method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " (unparseable URL)" : "");
         Handle handle = (Handle) startSpan(SpanKind.CLIENT, "external", "http", null, name);
         if (handle != null) {
+            Span span = handle.span;
+            try {
+                span.setAttribute("http.request.method", method);
+                if (host != null && !host.isEmpty()) {
+                    setDestination(handle, "http", host, url.getPort() > 0 ? url.getPort() : url.getDefaultPort());
+                }
+                if (url != null) {
+                    span.setAttribute("url.full", sanitized(url));
+                }
+            } catch (Throwable t) {
+                // the exit advice is not called when the enter advice fails: the span would stay current for good
+                handle.scope.close();
+                span.end();
+                throw t;
+            }
+            // last, nothing can fail between these and the return
             handle = new Handle(handle.span, handle.scope, true, false);
             IN_HTTP.set(Boolean.TRUE);
             HTTP_CONTEXT.set(Context.current());
-            Span span = handle.span;
-            span.setAttribute("http.request.method", method);
-            if (host != null && !host.isEmpty()) {
-                setDestination(handle, "http", host, url.getPort() > 0 ? url.getPort() : url.getDefaultPort());
-            }
-            if (url != null) {
-                span.setAttribute("url.full", sanitized(url));
-            }
         }
         return handle;
     }
@@ -156,9 +164,6 @@ public final class Tracing {
         return new Handle(Span.fromContext(context), context.makeCurrent(), false, true);
     }
 
-    public static boolean isAdopted(Object handle) {
-        return ((Handle) handle).adopted;
-    }
 
     public static void release(Object handle) {
         ((Handle) handle).scope.close();

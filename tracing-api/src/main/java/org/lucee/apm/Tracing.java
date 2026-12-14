@@ -79,10 +79,6 @@ public final class Tracing {
         throw new UnsupportedOperationException("the Tracing of an agent is needed");
     }
 
-    /** Whether the handle comes from {@link #adopt}: it is released, not ended. */
-    public static boolean isAdopted(Object handle) {
-        throw new UnsupportedOperationException("the Tracing of an agent is needed");
-    }
 
     /** Ends what {@link #adopt} started. */
     public static void release(Object handle) {

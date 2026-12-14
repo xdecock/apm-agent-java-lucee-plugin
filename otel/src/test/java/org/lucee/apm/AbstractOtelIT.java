@@ -31,6 +31,7 @@ import static org.awaitility.Awaitility.await;
  * to its log, which is what the tests read.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@org.junit.jupiter.api.TestMethodOrder(org.junit.jupiter.api.MethodOrderer.MethodName.class)
 abstract class AbstractOtelIT {
 
     private static final int HTTP_PORT = 8888;
@@ -108,7 +109,6 @@ abstract class AbstractOtelIT {
         return "";
     }
 
-    /** With the measuring instrumentations on: what the request added up is on its server span. */
     /** Off by default: the same page reports none of it. */
     @Test
     void measuringInstrumentationsAreOffByDefault() throws Exception {
@@ -118,6 +118,7 @@ abstract class AbstractOtelIT {
         assertThat(run.server().attribute("lucee.page_load.count")).isNull();
     }
 
+    /** With the measuring instrumentations on: what the request added up is on its server span. */
     @Test
     void requestReportsWhatTheMeasuringInstrumentationsAddedUp() throws Exception {
         org.junit.jupiter.api.Assumptions.assumeTrue(extraJavaOpts().contains("lucee-unscoped.enabled=true"));

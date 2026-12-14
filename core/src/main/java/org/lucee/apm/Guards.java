@@ -18,6 +18,30 @@ public final class Guards {
     /** Set while a lookup of the undefined scope runs, the lookups call each other: one span for the outer one. */
     public static final ThreadLocal<Boolean> UNSCOPED = new ThreadLocal<Boolean>();
 
+    /** How many {@code internalRequest} are being made by this thread: their page contexts are released inside the request. */
+    private static final ThreadLocal<int[]> INTERNAL_REQUESTS = new ThreadLocal<int[]>();
+
+    public static void enterInternalRequest() {
+        int[] depth = INTERNAL_REQUESTS.get();
+        if (depth == null) {
+            depth = new int[1];
+            INTERNAL_REQUESTS.set(depth);
+        }
+        depth[0]++;
+    }
+
+    public static void exitInternalRequest() {
+        int[] depth = INTERNAL_REQUESTS.get();
+        if (depth != null && --depth[0] <= 0) {
+            INTERNAL_REQUESTS.remove();
+        }
+    }
+
+    /** Whether the thread is inside an {@code internalRequest}: the page context that is released is not the request's. */
+    public static boolean inInternalRequest() {
+        return INTERNAL_REQUESTS.get() != null;
+    }
+
     private Guards() {
     }
 }

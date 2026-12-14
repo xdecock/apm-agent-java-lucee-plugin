@@ -7,6 +7,9 @@ updates:
     ignore:
       # the plugin is tested against one agent version, bumped on purpose (elastic.agent.version)
       - dependency-name: "co.elastic.apm:*"
+      # same for the OpenTelemetry agent, its extension API (alpha) and its API: bumped together, on purpose
+      - dependency-name: "io.opentelemetry*"
+      - dependency-name: "io.opentelemetry.javaagent:*"
       # these mirror what each Lucee line ships, they are pinned per lucee-X.Y profile on purpose
       - dependency-name: "jakarta.servlet:jakarta.servlet-api"
       - dependency-name: "org.apache.tika:tika-core"

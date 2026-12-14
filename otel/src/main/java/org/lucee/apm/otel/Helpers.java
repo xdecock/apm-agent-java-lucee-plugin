@@ -22,6 +22,8 @@ public final class Helpers {
         "org.lucee.apm.LuceeMailContext$1",
         "org.lucee.apm.LuceeHttpMethods",
         "org.lucee.apm.LuceeCommands",
+        "org.lucee.apm.LuceeSources",
+        "org.lucee.apm.LuceeJavaObjects",
         "org.lucee.apm.LuceeHttpHeaderSetter",
         "org.lucee.apm.LuceeHttpEngineHeaderSetter"));
 

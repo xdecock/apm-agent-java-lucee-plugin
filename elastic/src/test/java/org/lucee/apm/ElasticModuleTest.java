@@ -74,7 +74,8 @@ class ElasticModuleTest {
             Set<String> expected = signatures(api.loadClass("org.lucee.apm.Tracing"));
             Set<String> actual = signatures(Tracing.class);
             assertThat(expected).isNotEmpty();
-            assertThat(actual).containsAll(expected);
+            // the same, not more: a method that is only here is one that the instrumentations can't call on the other agent
+            assertThat(actual).isEqualTo(expected);
         }
     }
 

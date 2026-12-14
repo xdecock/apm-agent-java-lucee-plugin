@@ -63,6 +63,10 @@ public final class RequestStats {
      * next request's.
      */
     public static void flush() {
+        if (Guards.inInternalRequest()) {
+            // the page context of an internalRequest(): its lookups and loads are part of the request that makes it
+            return;
+        }
         RequestStats stats = CURRENT.get();
         if (stats == null) {
             return;

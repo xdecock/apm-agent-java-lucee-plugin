@@ -33,7 +33,8 @@ class AdviceContractTest {
     void adviceClassesOnlyUseWhatTheyMay() throws Exception {
         List<String> names = LuceeVersionMatrixTest.instrumentations()
             .map(i -> i.getAdviceClassName()).collect(java.util.stream.Collectors.toList());
-        assertThat(names).hasSize(26);
+        // every instrumentation of the registry, and the registry has them all (LuceeVersionMatrixTest.allInstrumentationsAreRegistered)
+        assertThat(names).isNotEmpty().doesNotHaveDuplicates();
         List<String> problems = new java.util.ArrayList<>();
         for (String advice : names) {
             Set<String> used = referencedClasses(advice);

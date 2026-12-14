@@ -84,6 +84,8 @@ public class LuceeInternalRequestInstrumentation extends LuceeInstrumentation {
                 // the child transaction is activated on top of the span, whatever is below it in the stack,
                 // and the exit advice unwinds in the reverse order
                 Object child = Tracing.startTransaction(method + " " + template, INTERNAL_REQUEST, headersMap);
+                // the page context of the request is released inside this call, what the request added up is not for it
+                Guards.enterInternalRequest();
                 return new Object[]{span, child};
             } catch (Throwable t) {
                 // the exit advice is not called when this one fails: the span would stay active for good
@@ -100,6 +102,7 @@ public class LuceeInternalRequestInstrumentation extends LuceeInstrumentation {
             }
             Object[] state = (Object[]) enter;
             Object child = state[1];
+            Guards.exitInternalRequest();
             try {
                 if (child != null) {
                     LuceeErrors.markFailed(child, t);

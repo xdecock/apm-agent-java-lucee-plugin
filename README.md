@@ -1,15 +1,16 @@
-# Elastic APM Java agent plugin for Lucee
+# APM instrumentations for Lucee
 
-External plugin of the [Elastic APM Java agent](https://github.com/elastic/apm-agent-java) for the [Lucee](https://www.lucee.org)
-CFML server, from 5.3 to 8.0. One jar for all the versions. Lucee 7.1 and later ship the mail and a few other features as
+Traces of the [Lucee](https://www.lucee.org) CFML server, from 5.3 to 8.0, for the
+[Elastic APM Java agent](https://github.com/elastic/apm-agent-java) (an external plugin) and for the
+[OpenTelemetry Java agent](https://github.com/open-telemetry/opentelemetry-java-instrumentation) (an extension). One jar of each for all the versions. Lucee 7.1 and later ship the mail and a few other features as
 extensions, and the instrumentations match both the core classes and the extension ones.
 
 It started as a proposal for the agent ([elastic/apm-agent-java#4648](https://github.com/elastic/apm-agent-java/pull/4648)),
 which the agent team prefers to see as an external plugin.
 
-## Install
+## Install the plugin of the Elastic agent
 
-Build it (`./mvnw package`, the jar is `elastic/target/lucee-apm-elastic-<version>-plugin.jar`), put it in a directory of its
+Build it (it needs a JDK 17 or later, the jars run wherever Lucee does)  (`./mvnw package`, the jar is `elastic/target/lucee-apm-elastic-<version>-plugin.jar`), put it in a directory of its
 own and tell the agent where to find it:
 
 ```
@@ -36,7 +37,8 @@ The spans go wherever the agent exports to. OpenTelemetry has no span type, subt
 Calls to another service (`cfhttp`, SMTP) are client spans with the attributes of the HTTP client and the destination, the rest are
 internal spans. A mail delivery and an `internalRequest()` are child spans of the span that started them, not transactions of their
 own. Errors are recorded as exception events. Each instrumentation is switched off with
-`-Dotel.instrumentation.<name>.enabled=false`, `lucee-lock`, `lucee-cfhttp`... or `lucee` for all of them.
+`-Dotel.instrumentation.<name>.enabled=false`, `lucee-lock`, `lucee-cfhttp`... or `lucee` for all of them (except the measuring ones, see
+below, which are off and switched on one by one).
 
 Built and tested against the agent 2.34.0 (the extension API is `alpha` and changes between releases: pin the agent version, test an
 upgrade). The agent instruments the Apache HttpClient that `cfhttp` uses: the call makes a client span of its own, under the one of
@@ -69,8 +71,9 @@ which the agent keeps stable, but no other agent version has been tested yet.
 | Page loads (`PageSourceImpl#loadPage`) | no span: the number, total time and slowest page on the request. **Off by default** | `page-load` |
 | Lookups of the undefined scope (variables without a scope) | no span: the number and total time on the request. **Off by default** | `unscoped` |
 
-Errors that are expected are not reported: `cfabort`, `cflocation` and `cfcontent` (`lucee.runtime.exp.Abort`), and the missing files of
-`cfclasses`. The agent's `ignore_exceptions` applies. Queries are left to the JDBC plugin of the agent, and templates and components
+Errors that are expected are not reported: `cfabort`, `cflocation` and `cfcontent` (`lucee.runtime.exp.Abort`), and the files that are not
+there (`FileNotFoundException`, `NoSuchFileException`) in a resource call. An exception that goes through a span marks it as failed, the error itself is
+reported once, where Lucee gives up on the request. The agent's `ignore_exceptions` applies. Queries are left to the JDBC plugin of the agent, and templates and components
 are not reported as spans of their own.
 
 ### Measuring instrumentations, off by default
@@ -78,7 +81,7 @@ are not reported as spans of their own.
 `unscoped` and `page-load` measure rather than trace. A lookup of a variable without a scope (`foo` and not `variables.foo`) takes
 microseconds and a page has thousands, a load of a template is instant when it is cached: a span for each would say nothing and fill
 the transaction. They are counted and timed instead, and the request reports the totals once, when Lucee releases it, as labels of the
-transaction (attributes of the server span with OpenTelemetry, the `.` of the names is a `_` in the labels of Elastic):
+transaction (attributes of the span that is current when Lucee releases the request, the server span, with OpenTelemetry, the `.` of the names is a `_` in the labels of Elastic):
 
 | Name | Value |
 |---|---|
@@ -88,6 +91,10 @@ transaction (attributes of the server span with OpenTelemetry, the `.` of the na
 
 The time of a load is the time in the method. Lucee 5.3 declares `loadPage` `synchronized` and the instrumentation starts once the lock
 is held: the wait for the lock is not in it (the later versions don't lock there). Compilations have a span of their own.
+
+The lookups that are counted are `get`, `set`... of the scope, not the calls of functions, whose time is the function's. An `internalRequest()`
+is counted with the request that makes it. A third instrumentation, `request-stats`, reports the totals when Lucee releases the request: it goes on
+with either of the two.
 
 They are off until you turn them on, each by itself:
 
@@ -123,13 +130,15 @@ One code base of what is Lucee, one thin module per agent:
 | Module | What |
 |:-------|:-----|
 | `tracing-api` | `HeaderSetter` and the signatures of `Tracing`, the facade the instrumentations are written against. Only `HeaderSetter` is shipped |
-| `core` | The 22 instrumentations: matchers and advices, the error rules. They only know `Tracing`, never an agent |
+| `core` | The 26 instrumentations: matchers and advices, the error rules. They only know `Tracing`, never an agent |
 | `elastic` | The plugin of the Elastic agent: its `Tracing` (public API `co.elastic.apm.api`), one adapter per instrumentation, the integration tests |
 | `otel` | The extension of the OpenTelemetry Java agent: its `Tracing` (OpenTelemetry API), one module per instrumentation, the integration tests |
 
-The advices can be copied into the instrumented class by an agent that inlines them, so they only refer to the JDK, Lucee and a short list
-of helpers (`AdviceContractTest`). A module that supports another agent supplies its own `Tracing` with the same methods
-(`ElasticModuleTest` checks it).
+An agent may copy an advice into the instrumented class (the OpenTelemetry agent does before its 3.0) or run it isolated from it, so the advices only
+refer to the JDK, Lucee and a short list of public helpers (`AdviceContractTest`), and the state that advices share (the re-entrancy guards,
+what a request adds up, the mail submissions) is in those helpers. The integration tests check that it works with both agents; the
+isolation rules of the OpenTelemetry agent are not documented by it, so another version of it may need a look. A module that supports another
+agent supplies its own `Tracing` with the same methods (`ElasticModuleTest` and `OtelModuleTest` check that they are the same).
 
 ## Build and test
 
@@ -147,11 +156,14 @@ of helpers (`AdviceContractTest`). A module that supports another agent supplies
   Lucee line (5.3, 5.4, 6.0, 6.1, 6.2, 7.0, 7.1, 8.0). A WireMock container plays the APM server, Mailpit receives the mails, and every
   event the agent reports is validated against the intake schemas of the APM server. The pages Lucee serves are in `testing/webroot`.
 - `LuceeVersionMatrixTest` (core) loads the real Lucee jar of a line and asserts that every instrumentation matches a method of it, so that a
-  Lucee change that breaks a matcher is found by the tests and not in production.
+  Lucee change that breaks a matcher is found by the tests and not in production. It does not look at the classes that the core jar does not
+  have: the image tag and the spreadsheets (they have no integration test either) and, from 7.1, the mail, which the integration tests cover.
+- `Lucee71StatsIT` and `Lucee71StatsOtelIT` are Lucee 7.1 with the measuring instrumentations switched on, and run the other tests too.
 
 ## Notes
 
-- A matcher names the exact Lucee classes and signatures, never a broad hierarchy, so unsupported versions are not instrumented by accident.
+- A matcher names the Lucee class and the method. A few match on a super type, because Lucee has several implementations (resources, datasource
+  managers, `internalRequest`, spreadsheets, the undefined scope, `cfhttp`): the matrix test checks them against every line.
 - `cfmail`: Lucee persists the queued mail and the spooler reads back a copy, so the object that was queued is not the one that is sent.
   The trace context is therefore kept by the id of the spooler task, and the delivery transaction continues from it.
 

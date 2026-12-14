@@ -31,12 +31,11 @@ public class LuceeUnscopedInstrumentation extends LuceeInstrumentation {
 
     @Override
     public ElementMatcher<? super MethodDescription> getMethodMatcher() {
+        // not call() and callWithNamedValues(): they run the function that was found, its time is the function's
         return isPublic().and(named("get")
             .or(named("getCollection"))
             .or(named("set"))
-            .or(named("setEl"))
-            .or(named("call"))
-            .or(named("callWithNamedValues")));
+            .or(named("setEl")));
     }
 
     @Override

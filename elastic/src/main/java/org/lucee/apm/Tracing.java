@@ -225,10 +225,6 @@ public final class Tracing {
         return null;
     }
 
-    /** Whether the handle comes from {@link #adopt}: it is released, not ended. */
-    public static boolean isAdopted(Object handle) {
-        return false;
-    }
 
     /** Ends what {@link #adopt} started. */
     public static void release(Object handle) {

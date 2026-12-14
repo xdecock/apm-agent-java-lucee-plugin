@@ -17,6 +17,10 @@ public final class LuceeMailContext {
 
     private static final int MAX_PENDING = 1000;
 
+    /**
+     * The trace context of each queued mail, by the id of its spooler task. An entry stays until it is evicted, the
+     * oldest first: the spooler tries again after a failure, and every attempt continues the trace of the cfmail.
+     */
     public static final Map<String, Map<String, String>> SUBMISSIONS = Collections.synchronizedMap(
         new LinkedHashMap<String, Map<String, String>>(64, 0.75f, false) {
             @Override
