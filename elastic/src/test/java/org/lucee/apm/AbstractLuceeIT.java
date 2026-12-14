@@ -388,9 +388,6 @@ abstract class AbstractLuceeIT {
                 .untilAsserted(() -> assertThat(mailtrapRequest("GET")).contains("live-mail-subject"));
     }
 
-    // ------------------------------------------------------------------------------------------------ helpers
-
-    /** The log of the container is mostly the debug output of the agent tracing types and spans: keeps the end of what is worth reading. */
     /**
      * Runs last by name: whatever the pages did, the agent did not log a failure of an advice, a helper or a class, and
      * neither the agent nor the plugin logged a warning or an error (the first failures that an advice swallows are warnings).
@@ -411,6 +408,9 @@ abstract class AbstractLuceeIT {
         assertThat(failures).isEmpty();
     }
 
+    // ------------------------------------------------------------------------------------------------ helpers
+
+    /** The log of the container is mostly the debug output of the agent tracing types and spans: keeps the end of what is worth reading. */
     private static String relevant(String logs) {
         List<String> lines = java.util.Arrays.stream(logs.split("\n"))
                 // what the plugin logged, the warnings and the errors: the rest is the agent tracing every type and
