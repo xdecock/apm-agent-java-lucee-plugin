@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # the plugin is tested against one agent version, bumped on purpose (elastic.agent.version)
+      - dependency-name: "co.elastic.apm:*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
