@@ -24,7 +24,7 @@ jobs:
           java-version: 21
           cache: maven
       - name: Package
-        run: ./mvnw -B -DskipTests -DskipITs package
+        run: .github/scripts/mvnw-retry.sh -B -DskipTests -DskipITs package
       - uses: actions/upload-artifact@v7
         with:
           name: plugin-jar
@@ -50,7 +50,7 @@ jobs:
           java-version: 21
           cache: maven
       - name: Test
-        run: ./mvnw -B test -pl core -am -Plucee-${{ matrix.lucee }}
+        run: .github/scripts/mvnw-retry.sh -B test -pl core -am -Plucee-${{ matrix.lucee }}
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -75,7 +75,7 @@ jobs:
           java-version: 21
           cache: maven
       - name: Verify
-        run: ./mvnw -B verify -pl elastic -am -Dit.test='Lucee${{ matrix.lucee }}IT'
+        run: .github/scripts/mvnw-retry.sh -B verify -pl elastic -am -Dit.test='Lucee${{ matrix.lucee }}IT'
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v7

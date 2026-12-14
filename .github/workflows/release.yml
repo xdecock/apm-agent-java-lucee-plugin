@@ -19,9 +19,9 @@ jobs:
           java-version: 21
           cache: maven
       - name: Set the version of the tag
-        run: ./mvnw -B versions:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
+        run: .github/scripts/mvnw-retry.sh -B versions:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
       - name: Package
-        run: ./mvnw -B -DskipTests -DskipITs package
+        run: .github/scripts/mvnw-retry.sh -B -DskipTests -DskipITs package
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
