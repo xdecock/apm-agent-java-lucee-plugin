@@ -252,7 +252,7 @@
             <dependencies>
                 <dependency><groupId>com.sun.mail</groupId><artifactId>jakarta.mail</artifactId><version>2.0.2</version><scope>test</scope></dependency>
                 <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
-                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.0.0</version><scope>test</scope></dependency>
+                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.1.0</version><scope>test</scope></dependency>
                 <dependency><groupId>jakarta.servlet.jsp</groupId><artifactId>jakarta.servlet.jsp-api</artifactId><version>3.1.1</version><scope>test</scope></dependency>
                 <!-- not bundled in the Lucee 7+ core anymore -->
                 <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
@@ -265,7 +265,7 @@
             <properties><lucee.test.version>7.1.1.17</lucee.test.version></properties>
             <dependencies>
                 <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
-                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.0.0</version><scope>test</scope></dependency>
+                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.1.0</version><scope>test</scope></dependency>
                 <dependency><groupId>jakarta.servlet.jsp</groupId><artifactId>jakarta.servlet.jsp-api</artifactId><version>3.1.1</version><scope>test</scope></dependency>
                 <!-- not bundled in the Lucee 7+ core anymore -->
                 <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
@@ -278,7 +278,7 @@
             <properties><lucee.test.version>8.0.0.310</lucee.test.version></properties>
             <dependencies>
                 <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
-                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.0.0</version><scope>test</scope></dependency>
+                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.1.0</version><scope>test</scope></dependency>
                 <dependency><groupId>jakarta.servlet.jsp</groupId><artifactId>jakarta.servlet.jsp-api</artifactId><version>3.1.1</version><scope>test</scope></dependency>
                 <!-- not bundled in the Lucee 7+ core anymore -->
                 <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
