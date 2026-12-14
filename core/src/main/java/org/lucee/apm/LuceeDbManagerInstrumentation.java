@@ -39,9 +39,9 @@ public class LuceeDbManagerInstrumentation extends LuceeInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return "org.lucee.apm.LuceeDbManagerInstrumentation$CfDBMBeginStringAdvice";
+        return "org.lucee.apm.LuceeDbManagerInstrumentation$CfTransactionAdvice";
     }
-    public static class CfDBMBeginStringAdvice {
+    public static class CfTransactionAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(@Advice.Origin("#m") String methodName) {
