@@ -1,2 +1,4 @@
 # The commits that only format the code, for `git blame`: git blame --ignore-revs-file .git-blame-ignore-revs
 # (GitHub reads this file by itself). The commit of the formatting is added here by the change that makes it.
+# the formatting of the code by Spotless (./mvnw spotless:apply)
+0c5836f968e2f5bc94a651eba26f71aa44123cb5
