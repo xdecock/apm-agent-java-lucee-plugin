@@ -1,0 +1,2 @@
+# The commits that only format the code, for `git blame`: git blame --ignore-revs-file .git-blame-ignore-revs
+# (GitHub reads this file by itself). The commit of the formatting is added here by the change that makes it.

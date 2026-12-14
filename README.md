@@ -169,6 +169,20 @@ agent supplies its own `Tracing` with the same methods (`ElasticModuleTest` and 
 - `cfmail`: Lucee persists the queued mail and the spooler reads back a copy, so the object that was queued is not the one that is sent.
   The trace context is therefore kept by the id of the spooler task, and the delivery transaction continues from it.
 
+## Code style
+
+The Java code is formatted by [Spotless](https://github.com/diffplug/spotless) with the
+[Palantir Java format](https://github.com/palantir/palantir-java-format) (4 spaces, 120 columns), unused imports are removed.
+The `.editorconfig` sets the rest. It needs a JDK 17 or later, like the build.
+
+```
+./mvnw spotless:check    # what is not formatted
+./mvnw spotless:apply    # formats it
+```
+
+`git blame --ignore-revs-file .git-blame-ignore-revs` skips the commits that only format (`git config blame.ignoreRevsFile
+.git-blame-ignore-revs` makes it the default).
+
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE).
