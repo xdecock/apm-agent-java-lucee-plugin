@@ -167,7 +167,10 @@ abstract class AbstractLuceeIT {
     private static void validate(String kind, JsonNode event) {
         Schema schema = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_4)
                 .getSchema(AbstractLuceeIT.class.getResourceAsStream("/apm-server-schema/" + kind + ".json"));
-        assertThat(schema.validate(event))
+        // the validator reads Jackson 3 trees since 3.0, the rest of the tests Jackson 2: converted here and only here
+        tools.jackson.databind.JsonNode tree =
+                tools.jackson.databind.json.JsonMapper.builder().build().readTree(event.toString());
+        assertThat(schema.validate(tree))
                 .as("%s does not match the intake schema:%n%s", kind, event.toPrettyString())
                 .isEmpty();
     }
