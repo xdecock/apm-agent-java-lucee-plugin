@@ -12,6 +12,9 @@ public final class Guards {
     /** Set while a spreadsheet is written, one span for one export. */
     public static final ThreadLocal<Boolean> WRITING = new ThreadLocal<Boolean>();
 
+    /** Set while an operation of a resource runs: {@code copyTo} calls {@code exists}, {@code listResources} calls {@code list}... one span. */
+    public static final ThreadLocal<Boolean> IN_RESOURCE = new ThreadLocal<Boolean>();
+
     /** Set while a page is loaded, {@code loadPage} calls {@code loadPageThrowTemplateException}: one span. */
     public static final ThreadLocal<Boolean> LOADING_PAGE = new ThreadLocal<Boolean>();
 
