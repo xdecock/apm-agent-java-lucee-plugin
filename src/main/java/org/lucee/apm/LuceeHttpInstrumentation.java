@@ -114,8 +114,7 @@ public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
                     if (resultStruct != null) {
                         try {
                             double statusCode = ((Number) ((java.util.Map<?, ?>) resultStruct).get("status_code")).doubleValue();
-                            // the public API has no http context: the status code only sets the outcome, as the agent does
-                            Spans.span(span).setOutcome(statusCode >= 400 ? Outcome.FAILURE : Outcome.SUCCESS);
+                            Spans.setHttpStatus(span, (int) statusCode);
                         } catch (Throwable e) {
                             logger.debug("Failed to read the status code of the cfhttp result", e);
                         }

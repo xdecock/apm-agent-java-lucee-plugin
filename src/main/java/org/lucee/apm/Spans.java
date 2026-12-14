@@ -1,6 +1,7 @@
 package org.lucee.apm;
 
 import co.elastic.apm.api.ElasticApm;
+import co.elastic.apm.api.Outcome;
 import co.elastic.apm.api.Scope;
 import co.elastic.apm.api.Span;
 
@@ -69,7 +70,32 @@ final class Spans {
             span.setDestinationAddress(host, port > 0 ? port : 0);
             span.setServiceTarget("http", target);
         }
+        if (state != null && url != null) {
+            // the public API has no http context: the url is a label, labels.http_url
+            span(state).setLabel("http_url", sanitized(url));
+        }
         return state;
+    }
+
+    /**
+     * The status code of the response, as the label labels.http_status_code, and the outcome the agent gives to HTTP calls.
+     */
+    static void setHttpStatus(Object state, int statusCode) {
+        Span span = span(state);
+        // a string: servers before 7.x do not take numeric labels
+        span.setLabel("http_status_code", Integer.toString(statusCode));
+        span.setOutcome(statusCode >= 400 ? Outcome.FAILURE : Outcome.SUCCESS);
+    }
+
+    /**
+     * The url without credentials, query and fragment: they may hold secrets, and the path is what tells the calls apart.
+     */
+    static String sanitized(URL url) {
+        StringBuilder sb = new StringBuilder(url.getProtocol()).append("://").append(url.getHost());
+        if (url.getPort() > 0) {
+            sb.append(':').append(url.getPort());
+        }
+        return sb.append(url.getPath()).toString();
     }
 
     @Nullable

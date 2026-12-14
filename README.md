@@ -22,6 +22,11 @@ or `ELASTIC_APM_PLUGINS_DIR=/agent/plugins`. With the Lucee docker images the op
 The plugin uses the public API of the agent (`co.elastic.apm.api`), which the agent only serves when the `public-api`
 instrumentation is enabled (it is by default): do not disable it.
 
+## Agent versions
+
+Built and tested against the Elastic APM Java agent 1.57.2. It only uses the plugin SDK and the public API (`co.elastic.apm.api`),
+which the agent keeps stable, but no other agent version has been tested yet.
+
 ## What is reported
 
 | What | Reported as | Group |
@@ -58,7 +63,9 @@ that tell more, like `cfhttp`, `cflock` or `cfmail`.
 The plugin only uses the public API of the agent, which keeps it working across agent releases. It has a few limits compared to code
 inside the agent:
 
-- the `cfhttp` span has no `http.url` and no status code in its context. The status code sets the outcome (4xx and 5xx are failures);
+- the `cfhttp` spans have no `http.url` and no status code in their context, the public API has no way to set them. They are labels
+  instead, `labels.http_url` (without credentials, query and fragment) and `labels.http_status_code`, and the status code sets the
+  outcome (4xx and 5xx are failures). The span also has the destination and the service target, so it shows in the dependencies;
 - `resource` spans can't be discarded by the plugin when they are very short. Set
   [`span_min_duration`](https://www.elastic.co/docs/reference/apm/agent/java/config-core#config-span-min-duration) (for example
   `0.5ms`) to let the agent do it;

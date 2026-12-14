@@ -193,6 +193,10 @@ abstract class AbstractLuceeIT {
         Scenario scenario = run("/http.cfm");
         List<JsonNode> external = scenario.spans("external", "http", null);
         assertThat(external).as(scenario.toString()).isNotEmpty();
+        // the public API has no http context, the url and the status code are labels
+        JsonNode labels = external.get(0).path("context").path("tags");
+        assertThat(labels.path("http_url").asText()).isEqualTo("http://apm-server:8080/echo");
+        assertThat(labels.path("http_status_code").asText()).isEqualTo("200");
         List<LoggedRequest> echoed = apm.requestsTo("/echo");
         assertThat(echoed).hasSize(1);
         String traceparent = echoed.get(0).getHeader("traceparent");
@@ -318,7 +322,7 @@ abstract class AbstractLuceeIT {
     private static String relevant(String logs) {
         List<String> lines = java.util.Arrays.stream(logs.split("\n"))
             // what the plugin logged, the warnings and the errors: the rest is the agent tracing every type and span
-            .filter(l -> l.contains("agent.lucee.") || l.matches(".* (WARN|ERROR) .*") || l.contains("Exception"))
+            .filter(l -> l.contains("org.lucee.apm.") || l.matches(".* (WARN|ERROR) .*") || l.contains("Exception"))
             .collect(java.util.stream.Collectors.toList());
         return String.join("\n", lines.subList(Math.max(0, lines.size() - 150), lines.size()));
     }

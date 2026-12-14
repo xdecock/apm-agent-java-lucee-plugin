@@ -119,7 +119,7 @@ public class LuceeHttpEngineInstrumentation extends LuceeBaseInstrumentation {
                     }
                     // no response when the call failed
                     if (response != null) {
-                        Spans.span(span).setOutcome(response.getStatusCode() >= 400 ? Outcome.FAILURE : Outcome.SUCCESS);
+                        Spans.setHttpStatus(span, response.getStatusCode());
                     }
                 } finally {
                     Spans.close(span);
