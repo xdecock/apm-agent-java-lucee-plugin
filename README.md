@@ -66,10 +66,34 @@ which the agent keeps stable, but no other agent version has been tested yet.
 | `createObject()`, Java method calls | span | `createobject`, `java-call` |
 | `duplicate()` | span | `duplicate` |
 | Image tag | span | `image` |
+| Page loads (`PageSourceImpl#loadPage`) | no span: the number, total time and slowest page on the request. **Off by default** | `page-load` |
+| Lookups of the undefined scope (variables without a scope) | no span: the number and total time on the request. **Off by default** | `unscoped` |
 
 Errors that are expected are not reported: `cfabort`, `cflocation` and `cfcontent` (`lucee.runtime.exp.Abort`), and the missing files of
 `cfclasses`. The agent's `ignore_exceptions` applies. Queries are left to the JDBC plugin of the agent, and templates and components
 are not reported as spans of their own.
+
+### Measuring instrumentations, off by default
+
+`unscoped` and `page-load` measure rather than trace. A lookup of a variable without a scope (`foo` and not `variables.foo`) takes
+microseconds and a page has thousands, a load of a template is instant when it is cached: a span for each would say nothing and fill
+the transaction. They are counted and timed instead, and the request reports the totals once, when Lucee releases it, as labels of the
+transaction (attributes of the server span with OpenTelemetry, the `.` of the names is a `_` in the labels of Elastic):
+
+| Name | Value |
+|---|---|
+| `lucee.unscoped.lookups`, `lucee.unscoped.total_us` | the lookups of the request (the outermost ones, they call each other) and the microseconds they took |
+| `lucee.page_load.count`, `lucee.page_load.total_us` | the loads of a template by `loadPage` and the microseconds in it: reading the class of a template that is not loaded yet, and compiling it if it changed |
+| `lucee.page_load.slowest`, `lucee.page_load.slowest_us` | the slowest load and its template |
+
+The time of a load is the time in the method. Lucee 5.3 declares `loadPage` `synchronized` and the instrumentation starts once the lock
+is held: the wait for the lock is not in it (the later versions don't lock there). Compilations have a span of their own.
+
+They are off until you turn them on, each by itself:
+
+- Elastic agent: `-Dlucee.apm.unscoped.enabled=true` and/or `-Dlucee.apm.page-load.enabled=true` (a JVM option, read when the agent
+  starts; the agent's own `enable_experimental_instrumentations` is not involved, it turns on all of the agent's at once).
+- OpenTelemetry agent: `-Dotel.instrumentation.lucee-unscoped.enabled=true` and/or `-Dotel.instrumentation.lucee-page-load.enabled=true`.
 
 ### Turning instrumentations off
 

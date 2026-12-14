@@ -97,6 +97,11 @@ abstract class AbstractLuceeIT {
         this.imageTag = imageTag;
     }
 
+    /** More options of the JVM of Lucee: the subclasses that switch on the experimental instrumentations. */
+    String extraJavaOpts() {
+        return "";
+    }
+
     @BeforeAll
     void startContainers() {
         apm = new MockApmServer().withNetwork(Network.SHARED).withNetworkAliases("apm-server");
@@ -116,7 +121,7 @@ abstract class AbstractLuceeIT {
             .withCopyFileToContainer(MountableFile.forHostPath(System.getProperty("plugin.jar")), "/agent/plugins/lucee-plugin.jar")
             .withEnv("ELASTIC_APM_PLUGINS_DIR", "/agent/plugins")
             .withCopyFileToContainer(MountableFile.forClasspathResource("webroot"), "/var/www")
-            .withEnv("LUCEE_JAVA_OPTS", "-Xms64m -Xmx768m -javaagent:" + AGENT_IN_CONTAINER)
+            .withEnv("LUCEE_JAVA_OPTS", "-Xms64m -Xmx768m -javaagent:" + AGENT_IN_CONTAINER + " " + extraJavaOpts())
             .withEnv("ELASTIC_APM_SERVER_URL", "http://apm-server:8080")
             .withEnv("ELASTIC_APM_SERVICE_NAME", "lucee-it")
             // events are sent as soon as they are complete: when the transaction is there, so are its spans and errors
@@ -166,6 +171,29 @@ abstract class AbstractLuceeIT {
     }
 
     // ------------------------------------------------------------------------------------------------ the checks
+
+    /** With the measuring instrumentations on: what the request added up is on its transaction. */
+    @Test
+    void requestReportsWhatTheMeasuringInstrumentationsAddedUp() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(extraJavaOpts().contains("lucee.apm.unscoped.enabled=true"));
+        Scenario scenario = run("/stats.cfm");
+        JsonNode labels = scenario.transaction.path("context").path("tags");
+        assertThat(labels.path("lucee_unscoped_lookups").asLong()).isGreaterThan(500);
+        assertThat(labels.path("lucee_unscoped_total_us").asLong()).isGreaterThan(0);
+        assertThat(labels.path("lucee_page_load_count").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(labels.path("lucee_page_load_slowest").asText()).endsWith(".cfm");
+        // no span for each lookup
+        assertThat(scenario.spans.size()).isLessThan(20);
+    }
+
+    /** Off by default: the same page reports none of it. */
+    @Test
+    void measuringInstrumentationsAreOffByDefault() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(extraJavaOpts().isEmpty());
+        Scenario scenario = run("/stats.cfm");
+        assertThat(scenario.transaction.path("context").path("tags").has("lucee_unscoped_lookups")).isFalse();
+        assertThat(scenario.transaction.path("context").path("tags").has("lucee_page_load_count")).isFalse();
+    }
 
     @Test
     void lockSpanCoversTheWaitForTheLockNotTheBody() throws Exception {

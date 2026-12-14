@@ -12,6 +12,12 @@ public final class Guards {
     /** Set while a spreadsheet is written, one span for one export. */
     public static final ThreadLocal<Boolean> WRITING = new ThreadLocal<Boolean>();
 
+    /** Set while a page is loaded, {@code loadPage} calls {@code loadPageThrowTemplateException}: one span. */
+    public static final ThreadLocal<Boolean> LOADING_PAGE = new ThreadLocal<Boolean>();
+
+    /** Set while a lookup of the undefined scope runs, the lookups call each other: one span for the outer one. */
+    public static final ThreadLocal<Boolean> UNSCOPED = new ThreadLocal<Boolean>();
+
     private Guards() {
     }
 }

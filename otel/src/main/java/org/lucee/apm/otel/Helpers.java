@@ -16,6 +16,7 @@ public final class Helpers {
         "org.lucee.apm.Tracing$MapGetter",
         "org.lucee.apm.HeaderSetter",
         "org.lucee.apm.Guards",
+        "org.lucee.apm.RequestStats",
         "org.lucee.apm.LuceeErrors",
         "org.lucee.apm.LuceeMailContext",
         "org.lucee.apm.LuceeMailContext$1",

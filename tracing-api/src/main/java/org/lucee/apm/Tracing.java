@@ -88,4 +88,17 @@ public final class Tracing {
     public static void release(Object handle) {
         throw new UnsupportedOperationException("the Tracing of an agent is needed");
     }
+
+    /**
+     * A number on what is being traced: the transaction (a label) or the span that is active (an attribute). Nothing
+     * happens when nothing is active.
+     */
+    public static void annotate(String key, long value) {
+        throw new UnsupportedOperationException("the Tracing of an agent is needed");
+    }
+
+    /** Same, for a text. */
+    public static void annotateText(String key, String value) {
+        throw new UnsupportedOperationException("the Tracing of an agent is needed");
+    }
 }

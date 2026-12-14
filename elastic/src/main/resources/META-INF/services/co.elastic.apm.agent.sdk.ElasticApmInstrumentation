@@ -21,3 +21,6 @@ org.lucee.apm.elastic.ElasticMailSubmitInstrumentation
 org.lucee.apm.elastic.ElasticResourceInstrumentation
 org.lucee.apm.elastic.ElasticSpreadsheetInstrumentation
 org.lucee.apm.elastic.ElasticHttpThreadInstrumentation
+org.lucee.apm.elastic.ElasticPageLoadInstrumentation
+org.lucee.apm.elastic.ElasticUnscopedInstrumentation
+org.lucee.apm.elastic.ElasticRequestEndInstrumentation

@@ -7,6 +7,7 @@ import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
 import org.lucee.apm.LuceeInstrumentation;
 
+import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -39,6 +40,23 @@ public abstract class OtelInstrumentation extends InstrumentationModule {
         List<String> names = new ArrayList<>(instrumentation.getInstrumentationGroupNames());
         names.remove(names.size() - 1);
         return names.toArray(new String[0]);
+    }
+
+    /**
+     * Off until one of its switches is on, {@code otel.instrumentation.lucee-<switch>.enabled=true}. The agent reads
+     * the property of the module itself too: this is for the module that goes on with any of the switches.
+     */
+    @Override
+    public boolean defaultEnabled(ConfigProperties config) {
+        if (instrumentation.getSwitches().isEmpty()) {
+            return super.defaultEnabled(config);
+        }
+        for (String name : instrumentation.getSwitches()) {
+            if (config != null && config.getBoolean("otel.instrumentation.lucee-" + name + ".enabled", false)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

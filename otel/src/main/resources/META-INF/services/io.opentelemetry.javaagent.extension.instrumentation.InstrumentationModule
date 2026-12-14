@@ -21,3 +21,6 @@ org.lucee.apm.otel.OtelMailSubmitInstrumentation
 org.lucee.apm.otel.OtelResourceInstrumentation
 org.lucee.apm.otel.OtelSpreadsheetInstrumentation
 org.lucee.apm.otel.OtelHttpThreadInstrumentation
+org.lucee.apm.otel.OtelPageLoadInstrumentation
+org.lucee.apm.otel.OtelUnscopedInstrumentation
+org.lucee.apm.otel.OtelRequestEndInstrumentation

@@ -75,6 +75,7 @@ abstract class AbstractOtelIT {
             .withCopyFileToContainer(MountableFile.forClasspathResource("webroot"), "/var/www")
             .withEnv("LUCEE_JAVA_OPTS", "-Xms64m -Xmx768m -javaagent:/agent/opentelemetry-javaagent.jar"
                 + " -Dotel.javaagent.extensions=/agent/extensions/lucee-extension.jar"
+                + " " + extraJavaOpts()
                 + " -Dotel.service.name=lucee-it -Dotel.traces.exporter=logging-otlp"
                 + " -Dotel.metrics.exporter=none -Dotel.logs.exporter=none"
                 // spans are exported as soon as they are complete
@@ -101,6 +102,31 @@ abstract class AbstractOtelIT {
     }
 
     // ------------------------------------------------------------------------------------------------ the checks
+
+    /** More options of the JVM of Lucee: the subclasses that switch on the experimental instrumentations. */
+    String extraJavaOpts() {
+        return "";
+    }
+
+    /** With the measuring instrumentations on: what the request added up is on its server span. */
+    /** Off by default: the same page reports none of it. */
+    @Test
+    void measuringInstrumentationsAreOffByDefault() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(extraJavaOpts().isEmpty());
+        Run run = run("/stats.cfm");
+        assertThat(run.server().attribute("lucee.unscoped.lookups")).isNull();
+        assertThat(run.server().attribute("lucee.page_load.count")).isNull();
+    }
+
+    @Test
+    void requestReportsWhatTheMeasuringInstrumentationsAddedUp() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(extraJavaOpts().contains("lucee-unscoped.enabled=true"));
+        Run run = run("/stats.cfm");
+        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.lookups"))).isGreaterThan(500);
+        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.total_us"))).isGreaterThanOrEqualTo(0);
+        assertThat(Long.parseLong(run.server().attribute("lucee.page_load.count"))).isGreaterThanOrEqualTo(1);
+        assertThat(run.server().attribute("lucee.page_load.slowest")).endsWith(".cfm");
+    }
 
     @Test
     void lockSpanIsAnInternalSpanOfTheRequest() throws Exception {

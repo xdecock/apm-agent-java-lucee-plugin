@@ -234,4 +234,18 @@ public final class Tracing {
     public static void release(Object handle) {
         // nothing was adopted
     }
+
+    /**
+     * A number on what is being traced: the transaction (a label) or the span that is active (an attribute). Nothing
+     * happens when nothing is active.
+     */
+    public static void annotate(String key, long value) {
+        // the labels of the agent have no '.' in their names
+        ElasticApm.currentTransaction().setLabel(key.replace('.', '_'), value);
+    }
+
+    /** Same, for a text. */
+    public static void annotateText(String key, String value) {
+        ElasticApm.currentTransaction().setLabel(key.replace('.', '_'), value);
+    }
 }

@@ -56,6 +56,9 @@ class MockApmServer extends GenericContainer<MockApmServer> {
         super.containerIsStarted(containerInfo);
         wireMock = WireMock.create().host(getHost()).port(getMappedPort(8080)).build();
         wireMock.register(any(com.github.tomakehurst.wiremock.matching.UrlPattern.ANY).willReturn(responseDefinition().withStatus(200)));
+        // the agent only sends numeric labels to a server that tells its version, like a real one does
+        wireMock.register(WireMock.get(WireMock.urlEqualTo("/")).atPriority(1).willReturn(responseDefinition().withStatus(200)
+            .withHeader("Content-Type", "application/json").withBody("{\"version\":\"8.15.0\"}")));
     }
 
     void reset() {

@@ -24,7 +24,7 @@ class AdviceContractTest {
 
     /** The classes an advice can use, they are the helpers that are injected next to the instrumented classes. */
     static final List<String> HELPERS = Arrays.asList(
-        "org.lucee.apm.Tracing", "org.lucee.apm.HeaderSetter", "org.lucee.apm.Guards",
+        "org.lucee.apm.Tracing", "org.lucee.apm.HeaderSetter", "org.lucee.apm.Guards", "org.lucee.apm.RequestStats",
         "org.lucee.apm.LuceeErrors", "org.lucee.apm.LuceeMailContext", "org.lucee.apm.LuceeHttpMethods",
         "org.lucee.apm.LuceeHttpHeaderSetter", "org.lucee.apm.LuceeHttpEngineHeaderSetter", "org.lucee.apm.LuceeCommands");
 
@@ -32,7 +32,7 @@ class AdviceContractTest {
     void adviceClassesOnlyUseWhatTheyMay() throws Exception {
         List<String> names = LuceeVersionMatrixTest.instrumentations()
             .map(i -> i.getAdviceClassName()).collect(java.util.stream.Collectors.toList());
-        assertThat(names).hasSize(23);
+        assertThat(names).hasSize(26);
         List<String> problems = new java.util.ArrayList<>();
         for (String advice : names) {
             Set<String> used = referencedClasses(advice);

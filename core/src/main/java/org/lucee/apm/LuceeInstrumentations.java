@@ -35,8 +35,11 @@ public final class LuceeInstrumentations {
             new LuceeMailSendInstrumentation(),
             new LuceeMailSpoolerInstrumentation(),
             new LuceeMailSubmitInstrumentation(),
+            new LuceePageLoadInstrumentation(),
+            new LuceeRequestEndInstrumentation(),
             new LuceeResourceInstrumentation(),
-            new LuceeSpreadsheetInstrumentation()
+            new LuceeSpreadsheetInstrumentation(),
+            new LuceeUnscopedInstrumentation()
         ));
     }
 }

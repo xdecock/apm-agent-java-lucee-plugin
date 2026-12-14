@@ -32,6 +32,39 @@ class ElasticModuleTest {
         assertThat(adapted).containsExactlyInAnyOrderElementsOf(expected);
     }
 
+    /** The experimental ones match nothing until their own switch is on, and then they match what the core says. */
+    @Test
+    void experimentalInstrumentationsAreOffUntilTheirOwnSwitch() {
+        String name = "lucee.apm.page-load.enabled";
+        String other = "lucee.apm.unscoped.enabled";
+        try {
+            System.clearProperty(name);
+            System.clearProperty(other);
+            assertThat(find("page-load").getTypeMatcher().toString()).isEqualTo(net.bytebuddy.matcher.ElementMatchers.none().toString());
+            assertThat(find("unscoped").getTypeMatcher().toString()).isEqualTo(net.bytebuddy.matcher.ElementMatchers.none().toString());
+            assertThat(find("request-stats").getTypeMatcher().toString()).isEqualTo(net.bytebuddy.matcher.ElementMatchers.none().toString());
+
+            System.setProperty(name, "true");
+            assertThat(find("page-load").getTypeMatcher().toString()).contains("PageSourceImpl");
+            // the other one stays off: one switch for each
+            assertThat(find("unscoped").getTypeMatcher().toString()).isEqualTo(net.bytebuddy.matcher.ElementMatchers.none().toString());
+            // the end of the request, that reports them, goes on with any of the two
+            assertThat(find("request-stats").getTypeMatcher().toString()).contains("PageContextImpl");
+        } finally {
+            System.clearProperty(name);
+            System.clearProperty(other);
+        }
+    }
+
+    private static ElasticApmInstrumentation find(String group) {
+        for (ElasticApmInstrumentation i : ServiceLoader.load(ElasticApmInstrumentation.class)) {
+            if (i.getClass().getName().startsWith("org.lucee.apm.") && i.getInstrumentationGroupNames().contains(group)) {
+                return i;
+            }
+        }
+        throw new AssertionError("no instrumentation of the group " + group);
+    }
+
     /** The Tracing of this module has what the instrumentations were compiled against, with the same signatures. */
     @Test
     void tracingHasWhatTheInstrumentationsAreCompiledAgainst() throws Exception {

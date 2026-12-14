@@ -47,6 +47,21 @@ class OtelModuleTest {
         }
     }
 
+    /** The experimental ones are off by default, the others are not left to the default of the module. */
+    @Test
+    void experimentalModulesAreOffByDefault() {
+        int experimental = 0;
+        for (InstrumentationModule module : ServiceLoader.load(InstrumentationModule.class)) {
+            if (module.getClass().getName().startsWith("org.lucee.apm.otel.")
+                && (module.instrumentationName().equals("lucee-page-load") || module.instrumentationName().equals("lucee-unscoped")
+                || module.instrumentationName().equals("lucee-request-stats"))) {
+                experimental++;
+                assertThat(module.defaultEnabled(null)).isFalse();
+            }
+        }
+        assertThat(experimental).isEqualTo(3);
+    }
+
     /** The Tracing of this module has what the instrumentations were compiled against, with the same signatures. */
     @Test
     void tracingHasWhatTheInstrumentationsAreCompiledAgainst() throws Exception {
