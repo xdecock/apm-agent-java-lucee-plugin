@@ -43,7 +43,7 @@ public class LuceeExtensionImageTagInstrumentation extends LuceeBaseInstrumentat
                 @Advice.FieldValue(value="oSource") @Nullable Object oSource,
                 @Advice.FieldValue(value="base64") boolean base64) {
 
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
             String str = "Unknown Image";
@@ -65,7 +65,7 @@ public class LuceeExtensionImageTagInstrumentation extends LuceeBaseInstrumentat
             }
             
             String action = strAction != null ? strAction : "unknown";
-            return Spans.start("app", "internal", "image:" + action, "cfImage " + action + " on " + str);
+            return Tracing.start("app", "internal", "image:" + action, "cfImage " + action + " on " + str);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

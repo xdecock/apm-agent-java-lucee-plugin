@@ -45,12 +45,12 @@ public class LuceeCreateObjectInstrumentation extends LuceeBaseInstrumentation {
         public static Object onBeforeExecute(
                 @Advice.Argument(value=1) @Nullable String className) {
 
-            if (!Spans.isActive() || className == null) {
+            if (!Tracing.isActive() || className == null) {
                 return null;
             }
 
             
-            return Spans.start("app", "internal", "createObject", className);
+            return Tracing.start("app", "internal", "createObject", className);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

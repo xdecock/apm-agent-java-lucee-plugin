@@ -60,12 +60,12 @@ public class LuceeSpreadsheetInstrumentation extends LuceeBaseInstrumentation {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeWrite(@Advice.This Object workbook) {
-            if (!Spans.isActive() || WRITING.get() != null) {
+            if (!Tracing.isActive() || WRITING.get() != null) {
                 return null;
             }
             WRITING.set(Boolean.TRUE);
             try {
-                Object[] state = Spans.start("app", "internal", "spreadsheet-write", "Write " + workbook.getClass().getSimpleName());
+                Object[] state = Tracing.start("app", "internal", "spreadsheet-write", "Write " + workbook.getClass().getSimpleName());
                 if (state == null) {
                     WRITING.remove();
                 }
@@ -83,11 +83,11 @@ public class LuceeSpreadsheetInstrumentation extends LuceeBaseInstrumentation {
                 try {
                     // a failing write is an I/O problem of the caller's stream: reported, unlike CFML control flow
                     if (t != null) {
-                        Spans.span(span).captureException(t);
+                        Tracing.captureException(span, t);
                     }
                 } finally {
                     WRITING.remove();
-                    Spans.close(span);
+                    Tracing.close(span);
                 }
             }
         }

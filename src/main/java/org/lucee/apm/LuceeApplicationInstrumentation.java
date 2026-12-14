@@ -44,7 +44,7 @@ public class LuceeApplicationInstrumentation extends LuceeBaseInstrumentation {
             if (eventName == null) {
                 return null;
             }
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
             String eventStringName = eventName.getString();
@@ -53,7 +53,7 @@ public class LuceeApplicationInstrumentation extends LuceeBaseInstrumentation {
                 return null;
             }
             
-            return Spans.start("app", "handler", eventStringName, eventStringName);
+            return Tracing.start("app", "handler", eventStringName, eventStringName);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

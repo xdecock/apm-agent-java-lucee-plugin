@@ -1,6 +1,5 @@
 package org.lucee.apm;
 
-import co.elastic.apm.api.Outcome;
 import co.elastic.apm.agent.sdk.logging.Logger;
 import co.elastic.apm.agent.sdk.logging.LoggerFactory;
 import net.bytebuddy.asm.Advice;
@@ -67,7 +66,7 @@ public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
                 @Advice.FieldValue(value="params") @Nullable ArrayList<?> params,
                 @Advice.This Object httpTag) {
 
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
 
@@ -88,10 +87,10 @@ public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
                 }
             }
             // an unparseable url has no destination to report
-            Object[] span = Spans.startHttp(getMethodName(methodId), url, objurl);
+            Object[] span = Tracing.startHttp(getMethodName(methodId), url, objurl);
             if (span != null && params != null) {
                 try {
-                    Spans.span(span).injectTraceHeaders(new LuceeHttpHeaderSetter(httpTag));
+                    Tracing.inject(span, new LuceeHttpHeaderSetter(httpTag));
                 } catch (Throwable e) {
                     // the span is active: failing here would skip the exit advice and leave it active forever
                     logger.debug("Failed to add the trace headers to the cfhttp tag, the trace stops at this request", e);
@@ -114,14 +113,14 @@ public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
                     if (resultStruct != null) {
                         try {
                             double statusCode = ((Number) ((java.util.Map<?, ?>) resultStruct).get("status_code")).doubleValue();
-                            Spans.setHttpStatus(span, (int) statusCode);
+                            Tracing.setHttpStatus(span, (int) statusCode);
                         } catch (Throwable e) {
                             logger.debug("Failed to read the status code of the cfhttp result", e);
                         }
                     }
-                    LuceeErrors.markFailed(Spans.span(span), t);
+                    LuceeErrors.markFailed(span, t);
                 } finally {
-                    Spans.close(span);
+                    Tracing.close(span);
                 }
             }
         }

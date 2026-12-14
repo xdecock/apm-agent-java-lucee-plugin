@@ -54,7 +54,7 @@ public class LuceeLockInstrumentation extends LuceeBaseInstrumentation {
                 @Advice.FieldValue(value="type") short type,
                 @Advice.FieldValue(value="id") @Nullable String id) {
 
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
             String lockName = "unknown";
@@ -79,7 +79,7 @@ public class LuceeLockInstrumentation extends LuceeBaseInstrumentation {
                     }
             }
             
-            return Spans.start("app", "internal", (type==0)?"lock-shared":"lock-exclusive", "CFLock " + lockName);
+            return Tracing.start("app", "internal", (type==0)?"lock-shared":"lock-exclusive", "CFLock " + lockName);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

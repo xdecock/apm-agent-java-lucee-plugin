@@ -1,6 +1,5 @@
 package org.lucee.apm;
 
-import co.elastic.apm.api.HeaderInjector;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -13,7 +12,7 @@ import java.lang.reflect.Method;
  * the one of the loader API, so they are accessed reflectively using the class loader of the tag.
  * </p>
  */
-public class LuceeHttpHeaderSetter implements HeaderInjector {
+public class LuceeHttpHeaderSetter implements HeaderSetter {
 
     private static final int PARAM_TYPE_HEADER = 4;
 
@@ -24,7 +23,7 @@ public class LuceeHttpHeaderSetter implements HeaderInjector {
     }
 
     @Override
-    public void addHeader(String headerName, String headerValue) {
+    public void set(String headerName, String headerValue) {
         try {
             ClassLoader cl = httpTag.getClass().getClassLoader();
             Class<?> beanClass = Class.forName("lucee.runtime.tag.HttpParamBean", true, cl);

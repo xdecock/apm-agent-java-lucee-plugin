@@ -42,12 +42,12 @@ public class LuceeDBManagerBeginStringInstrumentation extends LuceeBaseInstrumen
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(@Advice.Argument(value=0) @Nullable String transactionIsolationLvl) {
 
-            if (!Spans.isActive() || transactionIsolationLvl == null) {
+            if (!Tracing.isActive() || transactionIsolationLvl == null) {
                 return null;
             }
 
             
-            return Spans.start("app", "internal", "begin", "BEGIN " + transactionIsolationLvl);
+            return Tracing.start("app", "internal", "begin", "BEGIN " + transactionIsolationLvl);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

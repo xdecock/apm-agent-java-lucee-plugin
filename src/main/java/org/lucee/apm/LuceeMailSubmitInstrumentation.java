@@ -49,10 +49,10 @@ public class LuceeMailSubmitInstrumentation extends LuceeBaseInstrumentation {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeSubmit() {
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
-            return Spans.start("app", "mailer", "submit", "cfmail");
+            return Tracing.start("app", "mailer", "submit", "cfmail");
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

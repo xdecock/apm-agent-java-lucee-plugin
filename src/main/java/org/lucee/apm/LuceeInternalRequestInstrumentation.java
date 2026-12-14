@@ -1,9 +1,5 @@
 package org.lucee.apm;
 
-import co.elastic.apm.api.ElasticApm;
-import co.elastic.apm.api.Outcome;
-import co.elastic.apm.api.Scope;
-import co.elastic.apm.api.Transaction;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
@@ -72,25 +68,22 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
             @Advice.Argument(value=2) @Nullable String method
             ) {
 
-            if (!Spans.isActive() || pc == null || template == null || method == null) {
+            if (!Tracing.isActive() || pc == null || template == null || method == null) {
                 return null;
             }
 
-            Object[] span = Spans.start("app", "internal", INTERNAL_REQUEST, "internalRequest " + method + " " + template);
+            Object[] span = Tracing.start("app", "internal", INTERNAL_REQUEST, "internalRequest " + method + " " + template);
             if (span == null) {
                 return null;
             }
 
             Map<String, String> headersMap = new HashMap<>();
-            Spans.span(span).injectTraceHeaders(Headers.injectorOf(headersMap));
+            Tracing.inject(span, headersMap::put);
 
             // the child transaction is activated on top of the span, whatever is below it in the stack,
             // and the exit advice unwinds in the reverse order
-            Transaction child = ElasticApm.startTransactionWithRemoteParent(Headers.extractorOf(headersMap));
-            child.setName(method + " " + template);
-            child.setType(INTERNAL_REQUEST);
-            child.setFrameworkName("Lucee");
-            return new Object[]{span, child, child.activate()};
+            Object child = Tracing.startTransaction(method + " " + template, INTERNAL_REQUEST, headersMap);
+            return new Object[]{span, child};
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
@@ -100,15 +93,12 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
                 return;
             }
             Object[] state = (Object[]) enter;
-            Transaction child = (Transaction) state[1];
+            Object child = state[1];
             try {
-                if (LuceeErrors.reportable(t) != null) {
-                    child.setOutcome(Outcome.FAILURE);
-                }
+                LuceeErrors.markFailed(child, t);
             } finally {
                 try {
-                    ((Scope) state[2]).close();
-                    child.end();
+                    Tracing.close(child);
                 } finally {
                     LuceeErrors.end(state[0], t);
                 }

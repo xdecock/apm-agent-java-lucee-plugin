@@ -1,9 +1,5 @@
 package org.lucee.apm;
 
-import co.elastic.apm.api.ElasticApm;
-import co.elastic.apm.api.Outcome;
-import co.elastic.apm.api.Scope;
-import co.elastic.apm.api.Transaction;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
@@ -62,37 +58,28 @@ public class LuceeMailSpoolerInstrumentation extends LuceeBaseInstrumentation {
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(@Advice.Origin Class<?> clazz,
                                              @Advice.This Object task) {
-            if (Spans.isActive()) {
+            if (Tracing.isActive()) {
                 // already in a request: the send itself is a span, see LuceeMailSendInstrumentation
                 return null;
             }
             // continues the trace of the cfmail that queued the mail, when it is known
             String id = LuceeMailContext.taskId(task);
             Map<String, String> submission = id != null ? LuceeMailContext.SUBMISSIONS.get(id) : null;
-            Transaction transaction = submission != null
-                ? ElasticApm.startTransactionWithRemoteParent(Headers.extractorOf(submission))
-                : ElasticApm.startTransaction();
-            transaction.setName("Lucee mail spooler");
-            transaction.setType("scheduled");
-            transaction.setFrameworkName("Lucee");
-            return new Object[]{transaction, transaction.activate()};
+            return Tracing.startTransaction("Lucee mail spooler", "scheduled", submission);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
         public static void onAfterExecute(@Advice.Enter @Nullable Object transaction,
                                           @Advice.Thrown @Nullable Throwable t) {
-            if (transaction instanceof Object[]) {
-                Object[] state = (Object[]) transaction;
-                Transaction tx = (Transaction) state[0];
+            if (transaction != null) {
                 try {
                     Throwable error = LuceeErrors.reportable(t);
                     if (error != null) {
-                        tx.captureException(error);
-                        tx.setOutcome(Outcome.FAILURE);
+                        Tracing.captureException(transaction, error);
+                        Tracing.setFailed(transaction);
                     }
                 } finally {
-                    ((Scope) state[1]).close();
-                    tx.end();
+                    Tracing.close(transaction);
                 }
             }
         }

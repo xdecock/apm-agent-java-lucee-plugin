@@ -25,7 +25,6 @@
  */
 package org.lucee.apm;
 
-import co.elastic.apm.api.Outcome;
 import co.elastic.apm.agent.sdk.logging.Logger;
 import co.elastic.apm.agent.sdk.logging.LoggerFactory;
 import net.bytebuddy.asm.Advice;
@@ -91,16 +90,16 @@ public class LuceeHttpEngineInstrumentation extends LuceeBaseInstrumentation {
                 @Advice.Argument(value=0) @Nullable URL url,
                 @Advice.Argument(value=1) @Nullable HttpUriRequest request) {
 
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
 
             
             String method = (request != null) ? request.getMethod() : "UNKNOWN";
-            Object[] span = Spans.startHttp(method, url, null);
+            Object[] span = Tracing.startHttp(method, url, null);
             if (span != null && request != null) {
                 try {
-                    Spans.span(span).injectTraceHeaders(new LuceeHttpEngineHeaderSetter(request));
+                    Tracing.inject(span, new LuceeHttpEngineHeaderSetter(request));
                 } catch (Throwable e) {
                     logger.debug("Failed to add the trace headers to the HTTP request, the trace stops at this request", e);
                 }
@@ -115,14 +114,14 @@ public class LuceeHttpEngineInstrumentation extends LuceeBaseInstrumentation {
             if (span != null) {
                 try {
                     if (t != null) {
-                        Spans.span(span).captureException(t);
+                        Tracing.captureException(span, t);
                     }
                     // no response when the call failed
                     if (response != null) {
-                        Spans.setHttpStatus(span, response.getStatusCode());
+                        Tracing.setHttpStatus(span, response.getStatusCode());
                     }
                 } finally {
-                    Spans.close(span);
+                    Tracing.close(span);
                 }
             }
         }

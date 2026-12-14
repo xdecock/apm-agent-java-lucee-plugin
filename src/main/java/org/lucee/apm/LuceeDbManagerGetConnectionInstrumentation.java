@@ -39,12 +39,12 @@ public class LuceeDbManagerGetConnectionInstrumentation extends LuceeBaseInstrum
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute() {
 
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
 
             
-            return Spans.start("app", "internal", "getConnection", "getConnection");
+            return Tracing.start("app", "internal", "getConnection", "getConnection");
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

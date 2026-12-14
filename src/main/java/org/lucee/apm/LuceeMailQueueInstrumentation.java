@@ -1,6 +1,5 @@
 package org.lucee.apm;
 
-import co.elastic.apm.api.ElasticApm;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
@@ -52,11 +51,11 @@ public class LuceeMailQueueInstrumentation extends LuceeBaseInstrumentation {
 
         @Advice.OnMethodExit(suppress = Throwable.class, inline = false)
         public static void onAfterSetId(@Advice.This Object task, @Advice.Argument(0) @Nullable String id) {
-            if (!Spans.isActive() || id == null || !LuceeMailContext.isMailTask(task)) {
+            if (!Tracing.isActive() || id == null || !LuceeMailContext.isMailTask(task)) {
                 return;
             }
             Map<String, String> headers = new HashMap<>();
-            ElasticApm.currentSpan().injectTraceHeaders(Headers.injectorOf(headers));
+            Tracing.injectCurrent(headers::put);
             LuceeMailContext.SUBMISSIONS.put(id, headers);
         }
     }

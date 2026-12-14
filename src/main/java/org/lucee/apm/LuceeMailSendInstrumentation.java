@@ -53,19 +53,18 @@ public class LuceeMailSendInstrumentation extends LuceeBaseInstrumentation {
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeSend(@Advice.This Object client,
                                           @Advice.Argument(1) @Nullable Object servers) {
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
             Object[] server = LuceeMailContext.destination(client, servers);
             // an exit span needs its destination: without the server it is a plain span
             Object[] span = server != null
-                ? Spans.startExit("app", "mailer", "send", "SMTP send")
-                : Spans.start("app", "mailer", "send", "SMTP send");
+                ? Tracing.startExit("app", "mailer", "send", "SMTP send")
+                : Tracing.start("app", "mailer", "send", "SMTP send");
             if (span != null && server != null) {
                 String host = (String) server[0];
                 int port = (Integer) server[1];
-                Spans.span(span).setDestinationAddress(host, port);
-                Spans.span(span).setServiceTarget("smtp", host + ":" + port);
+                Tracing.setDestination(span, "smtp", host, port);
             }
             return span;
         }

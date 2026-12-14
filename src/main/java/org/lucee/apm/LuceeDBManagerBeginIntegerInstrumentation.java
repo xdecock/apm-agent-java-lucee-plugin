@@ -44,7 +44,7 @@ public class LuceeDBManagerBeginIntegerInstrumentation extends LuceeBaseInstrume
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(@Advice.Argument(value=0) int isolationMode) {
 
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
 
@@ -67,7 +67,7 @@ public class LuceeDBManagerBeginIntegerInstrumentation extends LuceeBaseInstrume
                     break;
             }
             
-            return Spans.start("app", "internal", "begin", "BEGIN " + transactionIsolationLvl);
+            return Tracing.start("app", "internal", "begin", "BEGIN " + transactionIsolationLvl);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

@@ -44,12 +44,12 @@ public class LuceeCompileInstrumentation extends LuceeBaseInstrumentation {
                 @Advice.Argument(value=1) @Nullable PageSource ps,
                 @Advice.Argument(value=3) @Nullable String className) {
 
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
 
             
-            return Spans.start("app", "internal", "compile", "Compilation of " + (ps != null ? ps.getRealpathWithVirtual() : "unknown source"));
+            return Tracing.start("app", "internal", "compile", "Compilation of " + (ps != null ? ps.getRealpathWithVirtual() : "unknown source"));
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

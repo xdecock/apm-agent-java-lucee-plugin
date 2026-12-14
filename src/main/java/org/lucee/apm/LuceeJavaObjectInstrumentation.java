@@ -49,12 +49,12 @@ public class LuceeJavaObjectInstrumentation extends LuceeBaseInstrumentation {
                 @Advice.Argument(value=1) @Nullable String methodName,
                 @Advice.This() @Nullable Object obj) {
 
-            if (!Spans.isActive() || methodName == null || obj == null) {
+            if (!Tracing.isActive() || methodName == null || obj == null) {
                 return null;
             }
 
             
-            return Spans.start("app", "internal", "javaCall", getJavaClassName(obj) + "." + methodName + "()");
+            return Tracing.start("app", "internal", "javaCall", getJavaClassName(obj) + "." + methodName + "()");
         }
 
         // lucee.runtime.java.JavaObject is a core class, only reachable reflectively

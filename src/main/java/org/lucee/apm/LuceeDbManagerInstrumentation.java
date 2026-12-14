@@ -46,12 +46,12 @@ public class LuceeDbManagerInstrumentation extends LuceeBaseInstrumentation {
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(@Advice.Origin("#m") String methodName) {
 
-            if (!Spans.isActive() || methodName == null) {
+            if (!Tracing.isActive() || methodName == null) {
                 return null;
             }
 
             
-            return Spans.start("app", "internal", methodName, methodName);
+            return Tracing.start("app", "internal", methodName, methodName);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

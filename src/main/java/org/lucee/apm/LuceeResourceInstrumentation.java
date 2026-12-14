@@ -51,7 +51,7 @@ public class LuceeResourceInstrumentation extends LuceeBaseInstrumentation {
                 @Advice.This(optional = true) Resource res
             ) {
 
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
 
@@ -73,7 +73,7 @@ public class LuceeResourceInstrumentation extends LuceeBaseInstrumentation {
             }
 
             
-            return Spans.start("app", "resource", baseClass + ":" + methodName, fileName);
+            return Tracing.start("app", "resource", baseClass + ":" + methodName, fileName);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
@@ -82,10 +82,10 @@ public class LuceeResourceInstrumentation extends LuceeBaseInstrumentation {
             if (enter != null) {
                 try {
                     if (t != null && !LuceeErrors.isNotFound(t)) {
-                        Spans.span(enter).captureException(t);
+                        Tracing.captureException(enter, t);
                     }
                 } finally {
-                    Spans.close(enter);
+                    Tracing.close(enter);
                 }
             }
         }

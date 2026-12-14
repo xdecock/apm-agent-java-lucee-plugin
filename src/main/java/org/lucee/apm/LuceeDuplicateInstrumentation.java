@@ -40,7 +40,7 @@ public class LuceeDuplicateInstrumentation extends LuceeBaseInstrumentation {
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute() {
 
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
             if (DUPLICATING.get() != null) {
@@ -51,7 +51,7 @@ public class LuceeDuplicateInstrumentation extends LuceeBaseInstrumentation {
             // is not called when the enter advice fails: it can't be left set
             DUPLICATING.set(Boolean.TRUE);
             try {
-                Object[] state = Spans.start("app", "internal", "duplicate", "Duplication");
+                Object[] state = Tracing.start("app", "internal", "duplicate", "Duplication");
                 if (state == null) {
                     DUPLICATING.remove();
                 }
@@ -67,10 +67,10 @@ public class LuceeDuplicateInstrumentation extends LuceeBaseInstrumentation {
                                           @Advice.Thrown @Nullable Throwable t) {
             if (span != null) {
                 try {
-                    LuceeErrors.markFailed(Spans.span(span), t);
+                    LuceeErrors.markFailed(span, t);
                 } finally {
                     DUPLICATING.remove();
-                    Spans.close(span);
+                    Tracing.close(span);
                 }
             }
         }

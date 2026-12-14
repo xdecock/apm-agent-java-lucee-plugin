@@ -1,6 +1,5 @@
 package org.lucee.apm;
 
-import co.elastic.apm.api.ElasticApm;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
@@ -64,12 +63,12 @@ public class LuceeErrorInstrumentation extends LuceeBaseInstrumentation {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static void onError(@Advice.Argument(1) @Nullable Throwable pageException) {
-            if (pageException == null || !Spans.isActive()) {
+            if (pageException == null || !Tracing.isActive()) {
                 return;
             }
             Throwable error = LuceeErrors.reportable(pageException);
             if (error != null) {
-                ElasticApm.currentSpan().captureException(error);
+                Tracing.captureCurrentException(error);
             }
         }
     }

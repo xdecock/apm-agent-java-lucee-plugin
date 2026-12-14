@@ -1,11 +1,10 @@
 package org.lucee.apm;
 
-import co.elastic.apm.api.HeaderInjector;
 
 import org.apache.http.client.methods.HttpUriRequest;
 
 @SuppressWarnings("unused")
-public class LuceeHttpEngineHeaderSetter implements HeaderInjector {
+public class LuceeHttpEngineHeaderSetter implements HeaderSetter {
 
     private final HttpUriRequest request;
 
@@ -14,7 +13,7 @@ public class LuceeHttpEngineHeaderSetter implements HeaderInjector {
     }
 
     @Override
-    public void addHeader(String headerName, String headerValue) {
+    public void set(String headerName, String headerValue) {
         request.setHeader(headerName, headerValue);
     }
 }

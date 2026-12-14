@@ -2,8 +2,6 @@ package org.lucee.apm;
 
 import co.elastic.apm.agent.sdk.logging.Logger;
 import co.elastic.apm.agent.sdk.logging.LoggerFactory;
-import co.elastic.apm.api.Outcome;
-import co.elastic.apm.api.Span;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Method;
@@ -84,23 +82,23 @@ final class LuceeErrors {
     /**
      * The span failed, the error itself is reported at the end of the request if nobody handles it.
      */
-    static void markFailed(Span span, @Nullable Throwable t) {
+    static void markFailed(Object span, @Nullable Throwable t) {
         if (reportable(t) != null) {
-            span.setOutcome(Outcome.FAILURE);
+            Tracing.setFailed(span);
         }
     }
 
     /**
-     * Ends the span started by {@link Spans#start}, for which the failure itself is not reported as an error.
+     * Ends the span started by {@link Tracing#start}, for which the failure itself is not reported as an error.
      */
     static void end(@Nullable Object state, @Nullable Throwable t) {
         if (state == null) {
             return;
         }
         try {
-            markFailed(Spans.span(state), t);
+            markFailed(state, t);
         } finally {
-            Spans.close(state);
+            Tracing.close(state);
         }
     }
 

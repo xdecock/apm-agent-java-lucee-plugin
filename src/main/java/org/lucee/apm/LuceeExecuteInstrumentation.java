@@ -71,10 +71,10 @@ public class LuceeExecuteInstrumentation extends LuceeBaseInstrumentation {
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(@Advice.FieldValue("name") @Nullable String name,
                                              @Advice.FieldValue("body") @Nullable String body) {
-            if (!Spans.isActive()) {
+            if (!Tracing.isActive()) {
                 return null;
             }
-            return Spans.start("process", null, "execute", "Execute " + programName(name != null ? name : body));
+            return Tracing.start("process", null, "execute", "Execute " + programName(name != null ? name : body));
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
