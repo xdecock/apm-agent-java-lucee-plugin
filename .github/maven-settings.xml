@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven settings of the workflows: Maven Central answers 429 to the runners of GitHub, so the builds download from the
+  mirror of Maven Central of Google (the same artifacts, no limit for them). The checksums are still checked.
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+  <mirrors>
+    <mirror>
+      <id>central-mirror</id>
+      <name>Maven Central, mirror of Google</name>
+      <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>
