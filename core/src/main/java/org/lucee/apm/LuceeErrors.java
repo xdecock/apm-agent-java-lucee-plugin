@@ -106,9 +106,16 @@ public final class LuceeErrors {
     }
 
     /**
-     * Lucee's own files (compiled classes of the templates), not the application's.
+     * Lucee's own files, not the application's: the compiled classes of the templates ({@code cfclasses}), and what
+     * Lucee keeps in the context of the server ({@code lucee-server/context}): the admin and its compilation (Lucee 6
+     * compiles the whole admin into {@code temp/compress} the first time an error page needs it, hundreds of file
+     * operations in the request that happened to trigger it), the extensions, the deployments.
      */
     public static boolean isInternalPath(@Nullable String path) {
-        return path != null && (path.contains("/cfclasses/") || path.contains("\\cfclasses\\"));
+        if (path == null) {
+            return false;
+        }
+        String normalized = path.indexOf('\\') >= 0 ? path.replace('\\', '/') : path;
+        return normalized.contains("/cfclasses/") || normalized.contains("/lucee-server/context/");
     }
 }
