@@ -17,15 +17,15 @@ jobs:
     name: Build the plugin
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
           cache: maven
       - name: Package
         run: ./mvnw -B -DskipTests -DskipITs package
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: plugin-jar
           path: target/*-plugin.jar
@@ -40,8 +40,8 @@ jobs:
       matrix:
         lucee: ['5.3', '5.4', '6.0', '6.1', '6.2', '7.0', '7.1', '8.0']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -50,7 +50,7 @@ jobs:
         run: ./mvnw -B test -Plucee-${{ matrix.lucee }}
       - name: Test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: matchers-${{ matrix.lucee }}-reports
           path: target/surefire-reports
@@ -64,8 +64,8 @@ jobs:
       matrix:
         lucee: ['53', '54', '60', '61', '62', '70', '71', '80']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -74,7 +74,7 @@ jobs:
         run: ./mvnw -B verify -Dit.test='Lucee${{ matrix.lucee }}IT'
       - name: Test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: integration-${{ matrix.lucee }}-reports
           path: |
