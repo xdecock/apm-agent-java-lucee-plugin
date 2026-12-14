@@ -27,7 +27,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <elastic.agent.version>1.57.2</elastic.agent.version>
         <testcontainers.version>2.0.5</testcontainers.version>
-        <byte-buddy.version>1.17.5</byte-buddy.version>
+        <byte-buddy.version>1.18.17</byte-buddy.version>
         <otel.agent.version>2.34.0</otel.agent.version>
         <otel.extension-api.version>2.34.0-alpha</otel.extension-api.version>
         <otel.api.version>1.69.0</otel.api.version>
