@@ -285,6 +285,22 @@ abstract class AbstractLuceeIT {
         assertThat(scenario.dump()).doesNotContain("live-secret-argument");
     }
 
+    /** An operation on a file is one span: what it calls (copyTo: exists, listResources: list) is not a span of its own. */
+    @Test
+    void operationsOnResourcesAreNotNested() throws Exception {
+        Scenario scenario = run("/resource.cfm");
+        assertThat(scenario.body).as(scenario.toString()).contains("hello 2");
+        List<JsonNode> resources = scenario.spans("app", "resource", null);
+        assertThat(resources).as(scenario.toString()).isNotEmpty();
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        resources.forEach(x -> ids.add(x.path("id").asText()));
+        for (JsonNode span : resources) {
+            assertThat(ids)
+                    .as(span.path("action").asText() + " is inside another resource span")
+                    .doesNotContain(span.path("parent_id").asText());
+        }
+    }
+
     @Test
     void duplicateAndJavaCallsAreSpans() throws Exception {
         Scenario scenario = run("/java.cfm");

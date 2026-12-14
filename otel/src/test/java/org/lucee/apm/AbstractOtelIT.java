@@ -230,6 +230,24 @@ abstract class AbstractOtelIT {
         assertThat(run.spans.toString()).doesNotContain("live-secret-argument");
     }
 
+    /** An operation on a file is one span: what it calls (copyTo: exists, listResources: list) is not a span of its own. */
+    @Test
+    void operationsOnResourcesAreNotNested() throws Exception {
+        Run run = run("/resource.cfm");
+        assertThat(run.body).as(run.toString()).contains("hello 2");
+        List<OtelSpans.Span> resources = run.spans.all.stream()
+                .filter(x -> "resource".equals(x.attribute("lucee.span.subtype")))
+                .collect(java.util.stream.Collectors.toList());
+        assertThat(resources).as(run.toString()).isNotEmpty();
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        resources.forEach(x -> ids.add(x.spanId()));
+        for (OtelSpans.Span span : resources) {
+            assertThat(ids)
+                    .as(span.attribute("lucee.span.action") + " is inside another resource span")
+                    .doesNotContain(span.parentId());
+        }
+    }
+
     @Test
     void duplicateAndJavaCallsAreSpans() throws Exception {
         Run run = run("/java.cfm");

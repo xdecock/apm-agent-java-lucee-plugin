@@ -66,7 +66,8 @@ public class LuceeResourceInstrumentation extends LuceeInstrumentation {
                 @Advice.Origin("#m") String methodName,
                 @Advice.This(optional = true) Resource res) {
 
-            if (!Tracing.isActive()) {
+            if (!Tracing.isActive() || Guards.IN_RESOURCE.get() != null) {
+                // what an operation calls on resources (copyTo: exists, getInputStream...) is part of its span
                 return null;
             }
 
@@ -91,12 +92,17 @@ public class LuceeResourceInstrumentation extends LuceeInstrumentation {
                 }
             }
 
-            return Tracing.start("app", "resource", baseClass + ":" + methodName, fileName);
+            Object span = Tracing.start("app", "resource", baseClass + ":" + methodName, fileName);
+            if (span != null) {
+                Guards.IN_RESOURCE.set(Boolean.TRUE);
+            }
+            return span;
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
         public static void onAfterExecute(@Advice.Enter @Nullable Object enter, @Advice.Thrown @Nullable Throwable t) {
             if (enter != null) {
+                Guards.IN_RESOURCE.remove();
                 try {
                     if (t != null && !LuceeErrors.isNotFound(t)) {
                         LuceeErrors.markFailed(enter, t);
