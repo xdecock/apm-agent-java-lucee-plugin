@@ -9,37 +9,35 @@ import java.util.List;
  */
 public final class LuceeInstrumentations {
 
-    private LuceeInstrumentations() {
-    }
+    private LuceeInstrumentations() {}
 
     public static List<LuceeInstrumentation> all() {
         return Collections.unmodifiableList(Arrays.<LuceeInstrumentation>asList(
-            new LuceeApplicationInstrumentation(),
-            new LuceeCompileInstrumentation(),
-            new LuceeCreateObjectInstrumentation(),
-            new LuceeDBManagerBeginIntegerInstrumentation(),
-            new LuceeDBManagerBeginStringInstrumentation(),
-            new LuceeDbManagerGetConnectionInstrumentation(),
-            new LuceeDbManagerInstrumentation(),
-            new LuceeDuplicateInstrumentation(),
-            new LuceeErrorInstrumentation(),
-            new LuceeExecuteInstrumentation(),
-            new LuceeExtensionImageTagInstrumentation(),
-            new LuceeHttpEngineInstrumentation(),
-            new LuceeHttpInstrumentation(),
-            new LuceeHttpThreadInstrumentation(),
-            new LuceeInternalRequestInstrumentation(),
-            new LuceeJavaObjectInstrumentation(),
-            new LuceeLockInstrumentation(),
-            new LuceeMailQueueInstrumentation(),
-            new LuceeMailSendInstrumentation(),
-            new LuceeMailSpoolerInstrumentation(),
-            new LuceeMailSubmitInstrumentation(),
-            new LuceePageLoadInstrumentation(),
-            new LuceeRequestEndInstrumentation(),
-            new LuceeResourceInstrumentation(),
-            new LuceeSpreadsheetInstrumentation(),
-            new LuceeUnscopedInstrumentation()
-        ));
+                new LuceeApplicationInstrumentation(),
+                new LuceeCompileInstrumentation(),
+                new LuceeCreateObjectInstrumentation(),
+                new LuceeDBManagerBeginIntegerInstrumentation(),
+                new LuceeDBManagerBeginStringInstrumentation(),
+                new LuceeDbManagerGetConnectionInstrumentation(),
+                new LuceeDbManagerInstrumentation(),
+                new LuceeDuplicateInstrumentation(),
+                new LuceeErrorInstrumentation(),
+                new LuceeExecuteInstrumentation(),
+                new LuceeExtensionImageTagInstrumentation(),
+                new LuceeHttpEngineInstrumentation(),
+                new LuceeHttpInstrumentation(),
+                new LuceeHttpThreadInstrumentation(),
+                new LuceeInternalRequestInstrumentation(),
+                new LuceeJavaObjectInstrumentation(),
+                new LuceeLockInstrumentation(),
+                new LuceeMailQueueInstrumentation(),
+                new LuceeMailSendInstrumentation(),
+                new LuceeMailSpoolerInstrumentation(),
+                new LuceeMailSubmitInstrumentation(),
+                new LuceePageLoadInstrumentation(),
+                new LuceeRequestEndInstrumentation(),
+                new LuceeResourceInstrumentation(),
+                new LuceeSpreadsheetInstrumentation(),
+                new LuceeUnscopedInstrumentation()));
     }
 }

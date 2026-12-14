@@ -1,12 +1,5 @@
 package org.lucee.apm;
 
-import net.bytebuddy.asm.Advice;
-import net.bytebuddy.description.method.MethodDescription;
-import net.bytebuddy.description.type.TypeDescription;
-import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-
 import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
 import static net.bytebuddy.matcher.ElementMatchers.isPublic;
 import static net.bytebuddy.matcher.ElementMatchers.named;
@@ -14,6 +7,11 @@ import static net.bytebuddy.matcher.ElementMatchers.named;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import javax.annotation.Nullable;
+import net.bytebuddy.asm.Advice;
+import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.matcher.ElementMatcher;
 
 /**
  * What the variables that have no scope in the CFML ({@code foo} and not {@code variables.foo}) cost: Lucee looks them
@@ -26,16 +24,14 @@ public class LuceeUnscopedInstrumentation extends LuceeInstrumentation {
     @Override
     public ElementMatcher<? super TypeDescription> getTypeMatcher() {
         return hasSuperType(named("lucee.runtime.type.util.StructSupport"))
-            .and(hasSuperType(named("lucee.runtime.type.scope.Undefined")));
+                .and(hasSuperType(named("lucee.runtime.type.scope.Undefined")));
     }
 
     @Override
     public ElementMatcher<? super MethodDescription> getMethodMatcher() {
         // not call() and callWithNamedValues(): they run the function that was found, its time is the function's
-        return isPublic().and(named("get")
-            .or(named("getCollection"))
-            .or(named("set"))
-            .or(named("setEl")));
+        return isPublic()
+                .and(named("get").or(named("getCollection")).or(named("set")).or(named("setEl")));
     }
 
     @Override

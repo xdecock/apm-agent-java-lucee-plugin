@@ -1,6 +1,5 @@
 package org.lucee.apm;
 
-
 import org.apache.http.client.methods.HttpUriRequest;
 
 @SuppressWarnings("unused")

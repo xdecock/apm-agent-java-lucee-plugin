@@ -1,16 +1,14 @@
 package org.lucee.apm;
 
-import net.bytebuddy.asm.Advice;
-import net.bytebuddy.description.method.MethodDescription;
-import net.bytebuddy.description.type.TypeDescription;
-import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 import java.util.Arrays;
+import javax.annotation.Nullable;
+import net.bytebuddy.asm.Advice;
+import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.matcher.ElementMatcher;
 
 public class LuceeApplicationInstrumentation extends LuceeInstrumentation {
 
@@ -22,8 +20,7 @@ public class LuceeApplicationInstrumentation extends LuceeInstrumentation {
 
     @Override
     public ElementMatcher<? super MethodDescription> getMethodMatcher() {
-        return named("call").
-            and(takesArguments(5));
+        return named("call").and(takesArguments(5));
     }
 
     @Override
@@ -35,11 +32,12 @@ public class LuceeApplicationInstrumentation extends LuceeInstrumentation {
     public String getAdviceClassName() {
         return "org.lucee.apm.LuceeApplicationInstrumentation$CfApplicationAdvice";
     }
+
     public static class CfApplicationAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(
-                @Advice.Argument(value=2) @Nullable lucee.runtime.type.Collection.Key eventName) {
+                @Advice.Argument(value = 2) @Nullable lucee.runtime.type.Collection.Key eventName) {
 
             if (eventName == null) {
                 return null;
@@ -52,13 +50,12 @@ public class LuceeApplicationInstrumentation extends LuceeInstrumentation {
             if (eventStringName.equals("onRequest")) {
                 return null;
             }
-            
+
             return Tracing.start("app", "handler", eventStringName, eventStringName);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onAfterExecute(@Advice.Enter @Nullable Object span,
-                                          @Advice.Thrown @Nullable Throwable t) {
+        public static void onAfterExecute(@Advice.Enter @Nullable Object span, @Advice.Thrown @Nullable Throwable t) {
             if (span != null) {
                 LuceeErrors.end(span, t);
             }

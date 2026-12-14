@@ -1,19 +1,18 @@
 package org.lucee.apm;
 
-import net.bytebuddy.asm.Advice;
-import net.bytebuddy.description.method.MethodDescription;
-import net.bytebuddy.description.type.TypeDescription;
-import net.bytebuddy.matcher.ElementMatcher;
+import static net.bytebuddy.matcher.ElementMatchers.named;
+import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
+import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
-import javax.annotation.Nullable;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-
-import static net.bytebuddy.matcher.ElementMatchers.named;
-import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
-import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
+import javax.annotation.Nullable;
+import net.bytebuddy.asm.Advice;
+import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.matcher.ElementMatcher;
 
 /**
  * Where a mail is queued: the spooler gives the task its id ({@code SpoolerTaskSupport#setId}) when {@code <cfmail>} adds it,
@@ -29,7 +28,8 @@ public class LuceeMailQueueInstrumentation extends LuceeInstrumentation {
 
     @Override
     public ElementMatcher<? super TypeDescription> getTypeMatcher() {
-        return namedOneOf("lucee.runtime.spooler.SpoolerTaskSupport", "org.lucee.extension.mail.spooler.SpoolerTaskSupport");
+        return namedOneOf(
+                "lucee.runtime.spooler.SpoolerTaskSupport", "org.lucee.extension.mail.spooler.SpoolerTaskSupport");
     }
 
     @Override

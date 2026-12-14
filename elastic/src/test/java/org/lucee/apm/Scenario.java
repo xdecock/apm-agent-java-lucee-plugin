@@ -19,7 +19,6 @@
 package org.lucee.apm;
 
 import com.fasterxml.jackson.databind.JsonNode;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -49,7 +48,9 @@ class Scenario {
     static List<JsonNode> spansOf(List<JsonNode> events, String transactionId) {
         List<JsonNode> spans = new ArrayList<>();
         for (JsonNode event : events) {
-            if (event.has("span") && transactionId.equals(event.get("span").path("transaction_id").asText())) {
+            if (event.has("span")
+                    && transactionId.equals(
+                            event.get("span").path("transaction_id").asText())) {
                 spans.add(normalize(event.get("span")));
             }
         }
@@ -59,7 +60,9 @@ class Scenario {
     static List<JsonNode> errorsOf(List<JsonNode> events, String transactionId) {
         List<JsonNode> errors = new ArrayList<>();
         for (JsonNode event : events) {
-            if (event.has("error") && transactionId.equals(event.get("error").path("transaction_id").asText())) {
+            if (event.has("error")
+                    && transactionId.equals(
+                            event.get("error").path("transaction_id").asText())) {
                 errors.add(event.get("error"));
             }
         }
@@ -68,7 +71,9 @@ class Scenario {
 
     /** The agent sends the type as one string, "type.subtype.action", unless the subtype and the action are given apart. */
     private static JsonNode normalize(JsonNode span) {
-        if (!span.has("subtype") && !span.has("action") && span.path("type").asText().contains(".")) {
+        if (!span.has("subtype")
+                && !span.has("action")
+                && span.path("type").asText().contains(".")) {
             String[] parts = span.get("type").asText().split("\\.", 3);
             com.fasterxml.jackson.databind.node.ObjectNode copy = span.deepCopy();
             copy.put("type", parts[0]);
@@ -85,8 +90,8 @@ class Scenario {
         List<JsonNode> found = new ArrayList<>();
         for (JsonNode span : spans) {
             if ((type == null || type.equals(span.path("type").asText()))
-                && (subtype == null || subtype.equals(span.path("subtype").asText()))
-                && (action == null || action.equals(span.path("action").asText()))) {
+                    && (subtype == null || subtype.equals(span.path("subtype").asText()))
+                    && (action == null || action.equals(span.path("action").asText()))) {
                 found.add(span);
             }
         }

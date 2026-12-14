@@ -1,25 +1,21 @@
 package org.lucee.apm;
 
+import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
+import static net.bytebuddy.matcher.ElementMatchers.named;
+import static net.bytebuddy.matcher.ElementMatchers.returns;
+import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
+import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
+
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import javax.annotation.Nullable;
+import lucee.runtime.PageContext;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-
-import static net.bytebuddy.matcher.ElementMatchers.named;
-import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
-import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
-import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
-import static net.bytebuddy.matcher.ElementMatchers.returns;
-
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Arrays;
-import java.util.Map;
-
-import lucee.runtime.type.Struct;
-import lucee.runtime.PageContext;
 
 public class LuceeInternalRequestInstrumentation extends LuceeInstrumentation {
 
@@ -39,14 +35,14 @@ public class LuceeInternalRequestInstrumentation extends LuceeInstrumentation {
         // 5.4: call(pc, template, method, Object urls, Object forms, Struct cookies, Struct headers, Object body,
         //       String charset, boolean addToken, boolean throwonerror)
         return named("call")
-            .and(takesArguments(10).or(takesArguments(11)))
-            .and(takesArgument(0, named("lucee.runtime.PageContext")))
-            .and(takesArgument(1, String.class))
-            .and(takesArgument(2, String.class))
-            .and(takesArgument(7, Object.class))
-            .and(takesArgument(8, String.class))
-            .and(takesArgument(9, boolean.class))
-            .and(returns(named(LUCEE_RUNTIME_TYPE_STRUCT)));
+                .and(takesArguments(10).or(takesArguments(11)))
+                .and(takesArgument(0, named("lucee.runtime.PageContext")))
+                .and(takesArgument(1, String.class))
+                .and(takesArgument(2, String.class))
+                .and(takesArgument(7, Object.class))
+                .and(takesArgument(8, String.class))
+                .and(takesArgument(9, boolean.class))
+                .and(returns(named(LUCEE_RUNTIME_TYPE_STRUCT)));
     }
 
     @Override
@@ -63,16 +59,16 @@ public class LuceeInternalRequestInstrumentation extends LuceeInstrumentation {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(
-            @Advice.Argument(value=0) @Nullable PageContext pc,
-            @Advice.Argument(value=1) @Nullable String template,
-            @Advice.Argument(value=2) @Nullable String method
-            ) {
+                @Advice.Argument(value = 0) @Nullable PageContext pc,
+                @Advice.Argument(value = 1) @Nullable String template,
+                @Advice.Argument(value = 2) @Nullable String method) {
 
             if (!Tracing.isActive() || pc == null || template == null || method == null) {
                 return null;
             }
 
-            Object span = Tracing.start("app", "internal", INTERNAL_REQUEST, "internalRequest " + method + " " + template);
+            Object span =
+                    Tracing.start("app", "internal", INTERNAL_REQUEST, "internalRequest " + method + " " + template);
             if (span == null) {
                 return null;
             }
@@ -86,7 +82,7 @@ public class LuceeInternalRequestInstrumentation extends LuceeInstrumentation {
                 Object child = Tracing.startTransaction(method + " " + template, INTERNAL_REQUEST, headersMap);
                 // the page context of the request is released inside this call, what the request added up is not for it
                 Guards.enterInternalRequest();
-                return new Object[]{span, child};
+                return new Object[] {span, child};
             } catch (Throwable t) {
                 // the exit advice is not called when this one fails: the span would stay active for good
                 Tracing.close(span);
@@ -95,8 +91,7 @@ public class LuceeInternalRequestInstrumentation extends LuceeInstrumentation {
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onAfterExecute(@Advice.Enter @Nullable Object enter,
-                                          @Advice.Thrown @Nullable Throwable t) {
+        public static void onAfterExecute(@Advice.Enter @Nullable Object enter, @Advice.Thrown @Nullable Throwable t) {
             if (enter == null) {
                 return;
             }

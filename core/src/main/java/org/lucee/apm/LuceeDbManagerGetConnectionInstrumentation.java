@@ -1,17 +1,15 @@
 package org.lucee.apm;
 
+import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
+import static net.bytebuddy.matcher.ElementMatchers.named;
+
+import java.util.Arrays;
+import java.util.Collection;
+import javax.annotation.Nullable;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-
-import static net.bytebuddy.matcher.ElementMatchers.named;
-import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
-
-import java.util.Collection;
-import java.util.Arrays;
 
 public class LuceeDbManagerGetConnectionInstrumentation extends LuceeInstrumentation {
 
@@ -34,6 +32,7 @@ public class LuceeDbManagerGetConnectionInstrumentation extends LuceeInstrumenta
     public String getAdviceClassName() {
         return "org.lucee.apm.LuceeDbManagerGetConnectionInstrumentation$CfGetConnectionAdvice";
     }
+
     public static class CfGetConnectionAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
@@ -43,13 +42,11 @@ public class LuceeDbManagerGetConnectionInstrumentation extends LuceeInstrumenta
                 return null;
             }
 
-            
             return Tracing.start("app", "internal", "getConnection", "getConnection");
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onAfterExecute(@Advice.Enter @Nullable Object span,
-                                          @Advice.Thrown @Nullable Throwable t) {
+        public static void onAfterExecute(@Advice.Enter @Nullable Object span, @Advice.Thrown @Nullable Throwable t) {
             if (span != null) {
                 LuceeErrors.end(span, t);
             }

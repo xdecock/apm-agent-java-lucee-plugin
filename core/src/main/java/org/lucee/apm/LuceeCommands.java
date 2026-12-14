@@ -7,8 +7,7 @@ import javax.annotation.Nullable;
  */
 public final class LuceeCommands {
 
-    private LuceeCommands() {
-    }
+    private LuceeCommands() {}
 
     /**
      * {@code /usr/bin/ffmpeg -i in.mp4 out.mp3} gives {@code ffmpeg}.

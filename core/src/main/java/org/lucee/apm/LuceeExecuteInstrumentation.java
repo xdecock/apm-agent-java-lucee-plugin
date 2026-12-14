@@ -1,16 +1,15 @@
 package org.lucee.apm;
 
+import static net.bytebuddy.matcher.ElementMatchers.named;
+import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
+
+import java.util.Arrays;
+import java.util.Collection;
+import javax.annotation.Nullable;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-import java.util.Arrays;
-import java.util.Collection;
-
-import static net.bytebuddy.matcher.ElementMatchers.named;
-import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 /**
  * Instruments {@code <cfexecute>} ({@code lucee.runtime.tag.Execute#doEndTag}), which starts an external process and waits
@@ -46,17 +45,17 @@ public class LuceeExecuteInstrumentation extends LuceeInstrumentation {
     public static class ExecuteAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
-        public static Object onBeforeExecute(@Advice.FieldValue("name") @Nullable String name,
-                                             @Advice.FieldValue("body") @Nullable String body) {
+        public static Object onBeforeExecute(
+                @Advice.FieldValue("name") @Nullable String name, @Advice.FieldValue("body") @Nullable String body) {
             if (!Tracing.isActive()) {
                 return null;
             }
-            return Tracing.start("process", null, "execute", "Execute " + LuceeCommands.programName(name != null ? name : body));
+            return Tracing.start(
+                    "process", null, "execute", "Execute " + LuceeCommands.programName(name != null ? name : body));
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onAfterExecute(@Advice.Enter @Nullable Object span,
-                                          @Advice.Thrown @Nullable Throwable t) {
+        public static void onAfterExecute(@Advice.Enter @Nullable Object span, @Advice.Thrown @Nullable Throwable t) {
             if (span != null) {
                 LuceeErrors.end(span, t);
             }

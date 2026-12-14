@@ -1,21 +1,20 @@
 package org.lucee.apm;
 
-import net.bytebuddy.asm.Advice;
-import net.bytebuddy.description.method.MethodDescription;
-import net.bytebuddy.description.type.TypeDescription;
-import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-import java.io.OutputStream;
-import java.util.Arrays;
-import java.util.Collection;
-
 import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
 import static net.bytebuddy.matcher.ElementMatchers.isInterface;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.not;
 import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
+
+import java.io.OutputStream;
+import java.util.Arrays;
+import java.util.Collection;
+import javax.annotation.Nullable;
+import net.bytebuddy.asm.Advice;
+import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.matcher.ElementMatcher;
 
 /**
  * Instruments the writing of spreadsheets with Apache POI, which is what Lucee spreadsheet libraries are made of
@@ -33,10 +32,10 @@ public class LuceeSpreadsheetInstrumentation extends LuceeInstrumentation {
 
     @Override
     public ElementMatcher<? super TypeDescription> getTypeMatcher() {
-        return not(isInterface()).and(
-            hasSuperType(named("org.apache.poi.ss.usermodel.Workbook"))
-                .or(named("org.apache.poi.ooxml.POIXMLDocument"))   // POI 4+
-                .or(named("org.apache.poi.POIXMLDocument")));      // POI 3
+        return not(isInterface())
+                .and(hasSuperType(named("org.apache.poi.ss.usermodel.Workbook"))
+                        .or(named("org.apache.poi.ooxml.POIXMLDocument")) // POI 4+
+                        .or(named("org.apache.poi.POIXMLDocument"))); // POI 3
     }
 
     @Override
@@ -63,7 +62,11 @@ public class LuceeSpreadsheetInstrumentation extends LuceeInstrumentation {
             }
             Guards.WRITING.set(Boolean.TRUE);
             try {
-                Object state = Tracing.start("app", "internal", "spreadsheet-write", "Write " + workbook.getClass().getSimpleName());
+                Object state = Tracing.start(
+                        "app",
+                        "internal",
+                        "spreadsheet-write",
+                        "Write " + workbook.getClass().getSimpleName());
                 if (state == null) {
                     Guards.WRITING.remove();
                 }
@@ -75,8 +78,7 @@ public class LuceeSpreadsheetInstrumentation extends LuceeInstrumentation {
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onAfterWrite(@Advice.Enter @Nullable Object span,
-                                        @Advice.Thrown @Nullable Throwable t) {
+        public static void onAfterWrite(@Advice.Enter @Nullable Object span, @Advice.Thrown @Nullable Throwable t) {
             if (span != null) {
                 try {
                     // a failing write fails the span, the error is reported where the request gives up on it

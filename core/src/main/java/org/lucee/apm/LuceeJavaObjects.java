@@ -7,8 +7,7 @@ import javax.annotation.Nullable;
  */
 public final class LuceeJavaObjects {
 
-    private LuceeJavaObjects() {
-    }
+    private LuceeJavaObjects() {}
 
     /**
      * The name of the class {@code lucee.runtime.java.JavaObject} stands for, a core class that is only reachable by
@@ -16,7 +15,9 @@ public final class LuceeJavaObjects {
      */
     public static String className(@Nullable Object javaObject) {
         try {
-            return javaObject == null ? "unknown" : String.valueOf(javaObject.getClass().getMethod("getClazz").invoke(javaObject));
+            return javaObject == null
+                    ? "unknown"
+                    : String.valueOf(javaObject.getClass().getMethod("getClazz").invoke(javaObject));
         } catch (Exception e) {
             return "unknown";
         }

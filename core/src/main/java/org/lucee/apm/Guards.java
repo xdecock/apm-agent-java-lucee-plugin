@@ -42,6 +42,5 @@ public final class Guards {
         return INTERNAL_REQUESTS.get() != null;
     }
 
-    private Guards() {
-    }
+    private Guards() {}
 }

@@ -1,8 +1,8 @@
 package org.lucee.apm;
 
-import javax.annotation.Nullable;
 import java.net.URL;
 import java.util.Map;
+import javax.annotation.Nullable;
 
 /**
  * The signatures of the tracing the instrumentations are written against, to compile them. No agent is here: every
@@ -11,8 +11,7 @@ import java.util.Map;
  */
 public final class Tracing {
 
-    private Tracing() {
-    }
+    private Tracing() {}
 
     public static boolean isActive() {
         throw new UnsupportedOperationException("the Tracing of an agent is needed");
@@ -78,7 +77,6 @@ public final class Tracing {
     public static Object adopt() {
         throw new UnsupportedOperationException("the Tracing of an agent is needed");
     }
-
 
     /** Ends what {@link #adopt} started. */
     public static void release(Object handle) {

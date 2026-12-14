@@ -1,14 +1,12 @@
 package org.lucee.apm.elastic;
 
 import co.elastic.apm.agent.sdk.ElasticApmInstrumentation;
+import java.util.Collection;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
-import org.lucee.apm.LuceeInstrumentation;
-
 import net.bytebuddy.matcher.ElementMatchers;
-
-import java.util.Collection;
+import org.lucee.apm.LuceeInstrumentation;
 
 /**
  * An instrumentation of Lucee as the Elastic agent wants it. The agent finds the adapters by the service file, one

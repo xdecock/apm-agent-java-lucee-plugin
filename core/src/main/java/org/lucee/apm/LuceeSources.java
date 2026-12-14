@@ -7,8 +7,7 @@ import javax.annotation.Nullable;
  */
 public final class LuceeSources {
 
-    private LuceeSources() {
-    }
+    private LuceeSources() {}
 
     /**
      * The source as a name for a span: a URL keeps its scheme, host, port and path, not the credentials, the query
