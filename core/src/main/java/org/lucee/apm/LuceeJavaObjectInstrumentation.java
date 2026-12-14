@@ -16,10 +16,6 @@ import java.util.Arrays;
 
 
 public class LuceeJavaObjectInstrumentation extends LuceeInstrumentation {
-// lucee.runtime.compiler.CFMLCompilerImpl#_compile(ConfigImpl config, PageSource ps, SourceCode sc, String className,
-// TagLib[] tld, FunctionLib[] fld, Resource classRootDir, boolean returnValue, boolean ignoreScopes)
-
-    // lucee.runtime.compiler.CFMLCompilerImpl#_compile
     @Override
     public ElementMatcher<? super TypeDescription> getTypeMatcher() {
         return named("lucee.runtime.java.JavaObject");
@@ -54,16 +50,7 @@ public class LuceeJavaObjectInstrumentation extends LuceeInstrumentation {
             }
 
             
-            return Tracing.start("app", "internal", "javaCall", getJavaClassName(obj) + "." + methodName + "()");
-        }
-
-        // lucee.runtime.java.JavaObject is a core class, only reachable reflectively
-        private static String getJavaClassName(Object javaObject) {
-            try {
-                return String.valueOf(javaObject.getClass().getMethod("getClazz").invoke(javaObject));
-            } catch (Exception e) {
-                return "unknown";
-            }
+            return Tracing.start("app", "internal", "javaCall", LuceeJavaObjects.className(obj) + "." + methodName + "()");
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)

@@ -52,16 +52,21 @@ public class LuceeExtensionImageTagInstrumentation extends LuceeInstrumentation 
                     // the source is the image itself: keep its content out of the span name
                     str = "base64 data (" + ((CharSequence) oSource).length() + " characters)";
                 } else {
-                    str = oSource.toString();
+                    // a URL may carry credentials or a signature in its query
+                    str = LuceeSources.describe(oSource.toString());
                 }
             } else if (oSource instanceof Resource) {
                 try {
                     str = ((Resource)oSource).getCanonicalPath();
-                } catch (Throwable e) {}
+                } catch (Throwable e) {
+                    // the name stays what it was: a span without the path is better than no span
+                }
             } else if (oSource instanceof File) {
                 try {
                     str = ((File)oSource).getCanonicalPath();
-                } catch (Throwable e) {}
+                } catch (Throwable e) {
+                    // same
+                }
             }
             
             String action = strAction != null ? strAction : "unknown";
@@ -70,7 +75,6 @@ public class LuceeExtensionImageTagInstrumentation extends LuceeInstrumentation 
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
         public static void onAfterExecute(@Advice.Enter @Nullable Object span,
-                                          @Advice.Return int retval,
                                           @Advice.Thrown @Nullable Throwable t) {
             if (span != null) {
                 LuceeErrors.end(span, t);

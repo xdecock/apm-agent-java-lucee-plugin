@@ -26,7 +26,8 @@ class AdviceContractTest {
     static final List<String> HELPERS = Arrays.asList(
         "org.lucee.apm.Tracing", "org.lucee.apm.HeaderSetter", "org.lucee.apm.Guards",
         "org.lucee.apm.LuceeErrors", "org.lucee.apm.LuceeMailContext", "org.lucee.apm.LuceeHttpMethods",
-        "org.lucee.apm.LuceeHttpHeaderSetter", "org.lucee.apm.LuceeHttpEngineHeaderSetter", "org.lucee.apm.LuceeCommands");
+        "org.lucee.apm.LuceeHttpHeaderSetter", "org.lucee.apm.LuceeHttpEngineHeaderSetter", "org.lucee.apm.LuceeCommands", "org.lucee.apm.LuceeSources",
+        "org.lucee.apm.LuceeJavaObjects");
 
     @Test
     void adviceClassesOnlyUseWhatTheyMay() throws Exception {
@@ -48,6 +49,7 @@ class AdviceContractTest {
     private static Set<String> referencedClasses(String name) throws Exception {
         final Set<String> classes = new TreeSet<>();
         try (InputStream in = AdviceContractTest.class.getClassLoader().getResourceAsStream(name.replace('.', '/') + ".class")) {
+            assertThat(in).as("the class %s of getAdviceClassName() is not on the classpath", name).isNotNull();
             new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
                 @Override
                 public MethodVisitor visitMethod(int access, String n, String desc, String sig, String[] ex) {

@@ -60,7 +60,9 @@ public class LuceeResourceInstrumentation extends LuceeInstrumentation {
                     if (LuceeErrors.isInternalPath(res.getAbsolutePath())) {
                         return null;
                     }
-                } catch (Throwable e) {}
+                } catch (Throwable e) {
+                    // the path could not be read: the span is named after the class and the method alone
+                }
             }
 
             int lastDot = className.lastIndexOf('.');
@@ -69,7 +71,9 @@ public class LuceeResourceInstrumentation extends LuceeInstrumentation {
             if (res != null) {
                 try {
                     fileName = res.getName();
-                } catch (Throwable e) {}
+                } catch (Throwable e) {
+                    // stays "Unknown"
+                }
             }
 
             
@@ -82,7 +86,7 @@ public class LuceeResourceInstrumentation extends LuceeInstrumentation {
             if (enter != null) {
                 try {
                     if (t != null && !LuceeErrors.isNotFound(t)) {
-                        Tracing.captureException(enter, t);
+                        LuceeErrors.markFailed(enter, t);
                     }
                 } finally {
                     Tracing.close(enter);

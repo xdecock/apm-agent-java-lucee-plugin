@@ -56,8 +56,7 @@ public class LuceeMailSpoolerInstrumentation extends LuceeInstrumentation {
     public static class MailSpoolerAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
-        public static Object onBeforeExecute(@Advice.Origin Class<?> clazz,
-                                             @Advice.This Object task) {
+        public static Object onBeforeExecute(@Advice.This Object task) {
             if (Tracing.isActive()) {
                 // already in a request: the send itself is a span, see LuceeMailSendInstrumentation
                 return null;

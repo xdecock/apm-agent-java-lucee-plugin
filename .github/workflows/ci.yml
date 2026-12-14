@@ -23,8 +23,9 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-          # keyed by the poms and this file. Only this job saves it: a matrix job that Maven Central refused would
-          # save a partial one under the same key, and it would stay there for good
+          # keyed by the poms and this file. The jobs of the matrix fetch more than the build does (the Lucee of their
+          # line, the test providers): a cache saved by one of them is partial, and it stays under its key. The downloads
+          # come from a mirror, see .github/maven-settings.xml
           cache-dependency-path: |
             **/pom.xml
             .github/workflows/ci.yml
@@ -39,8 +40,7 @@ jobs:
   # The matchers and the advices against the real jar of each Lucee line
   matchers:
     name: Matchers, Lucee ${{ matrix.lucee }}
-    # after the build, which fills the cache of the Maven repository: sixteen jobs that all download the same things
-    # at once get rate limited by Maven Central
+    # after the build, so that a build that is broken stops here and not in sixteen jobs
     needs: build
     runs-on: ubuntu-latest
     strategy:
@@ -54,9 +54,9 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-          # keyed by the poms and this file. Only this job saves it: a matrix job that Maven Central refused would
-          # save a partial one under the same key, and it would stay there for good
-          cache-read-only: true
+          # keyed by the poms and this file. The jobs of the matrix fetch more than the build does (the Lucee of their
+          # line, the test providers): a cache saved by one of them is partial, and it stays under its key. The downloads
+          # come from a mirror, see .github/maven-settings.xml
           cache-dependency-path: |
             **/pom.xml
             .github/workflows/ci.yml
@@ -85,9 +85,9 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-          # keyed by the poms and this file. Only this job saves it: a matrix job that Maven Central refused would
-          # save a partial one under the same key, and it would stay there for good
-          cache-read-only: true
+          # keyed by the poms and this file. The jobs of the matrix fetch more than the build does (the Lucee of their
+          # line, the test providers): a cache saved by one of them is partial, and it stays under its key. The downloads
+          # come from a mirror, see .github/maven-settings.xml
           cache-dependency-path: |
             **/pom.xml
             .github/workflows/ci.yml

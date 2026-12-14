@@ -77,13 +77,19 @@ public class LuceeInternalRequestInstrumentation extends LuceeInstrumentation {
                 return null;
             }
 
-            Map<String, String> headersMap = new HashMap<>();
-            Tracing.inject(span, headersMap::put);
+            try {
+                Map<String, String> headersMap = new HashMap<>();
+                Tracing.inject(span, headersMap::put);
 
-            // the child transaction is activated on top of the span, whatever is below it in the stack,
-            // and the exit advice unwinds in the reverse order
-            Object child = Tracing.startTransaction(method + " " + template, INTERNAL_REQUEST, headersMap);
-            return new Object[]{span, child};
+                // the child transaction is activated on top of the span, whatever is below it in the stack,
+                // and the exit advice unwinds in the reverse order
+                Object child = Tracing.startTransaction(method + " " + template, INTERNAL_REQUEST, headersMap);
+                return new Object[]{span, child};
+            } catch (Throwable t) {
+                // the exit advice is not called when this one fails: the span would stay active for good
+                Tracing.close(span);
+                throw t;
+            }
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
@@ -95,10 +101,14 @@ public class LuceeInternalRequestInstrumentation extends LuceeInstrumentation {
             Object[] state = (Object[]) enter;
             Object child = state[1];
             try {
-                LuceeErrors.markFailed(child, t);
+                if (child != null) {
+                    LuceeErrors.markFailed(child, t);
+                }
             } finally {
                 try {
-                    Tracing.close(child);
+                    if (child != null) {
+                        Tracing.close(child);
+                    }
                 } finally {
                     LuceeErrors.end(state[0], t);
                 }

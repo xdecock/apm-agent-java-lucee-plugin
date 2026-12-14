@@ -11,7 +11,8 @@ for attempt in 1 2 3 4; do
   if [ "$status" -eq 0 ]; then
     exit 0
   fi
-  if ! grep -qE "status code: (429|50[0-9])|Could not transfer artifact|Connection (reset|timed out)" "$log"; then
+  # only what Maven itself reports as a failed download, a test that logs such a message is not a reason to run again
+  if ! grep -qE "^\[ERROR\].*(Could not transfer artifact|status code: (429|50[0-9])|Connection (reset|timed out))" "$log"; then
     exit "$status"
   fi
   echo "::warning::the downloads failed (attempt $attempt), trying again"
