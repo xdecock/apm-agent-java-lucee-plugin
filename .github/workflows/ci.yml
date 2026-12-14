@@ -13,6 +13,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Fast, and first in the list of checks: the code is formatted by Spotless (./mvnw spotless:apply)
+  format:
+    name: Code style
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: |
+            **/pom.xml
+            .github/workflows/ci.yml
+      - name: Check the format
+        run: |
+          .github/scripts/mvnw-retry.sh -B -q spotless:check || {
+            echo "::error::The code is not formatted. Run ./mvnw spotless:apply and commit the result."
+            exit 1
+          }
+
   build:
     name: Build the plugin
     runs-on: ubuntu-latest
@@ -98,7 +119,7 @@ jobs:
             **/pom.xml
             .github/workflows/ci.yml
       - name: Verify
-        run: .github/scripts/mvnw-retry.sh -B verify -pl elastic -am -Dit.test='Lucee${{ matrix.lucee }}IT'
+        run: .github/scripts/mvnw-retry.sh -B -Dspotless.check.skip=true verify -pl elastic -am -Dit.test='Lucee${{ matrix.lucee }}IT'
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -129,7 +150,7 @@ jobs:
             **/pom.xml
             .github/workflows/ci.yml
       - name: Verify
-        run: .github/scripts/mvnw-retry.sh -B verify -pl otel -am -Dit.test='Lucee${{ matrix.lucee }}OtelIT'
+        run: .github/scripts/mvnw-retry.sh -B -Dspotless.check.skip=true verify -pl otel -am -Dit.test='Lucee${{ matrix.lucee }}OtelIT'
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v7
