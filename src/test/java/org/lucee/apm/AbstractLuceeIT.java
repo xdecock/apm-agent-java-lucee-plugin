@@ -21,6 +21,9 @@ package org.lucee.apm;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
+import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SpecificationVersion;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -134,6 +137,26 @@ abstract class AbstractLuceeIT {
                 container.stop();
             }
         }
+    }
+
+    /** What the agent reported is checked against the intake schemas, whatever the test looked at. */
+    @AfterEach
+    void reportedEventsMatchTheIntakeSchemas() {
+        for (JsonNode event : apm.events()) {
+            if (event.has("transaction")) {
+                validate("transaction", event.get("transaction"));
+            } else if (event.has("span")) {
+                validate("span", event.get("span"));
+            } else if (event.has("error")) {
+                validate("error", event.get("error"));
+            }
+        }
+    }
+
+    private static void validate(String kind, JsonNode event) {
+        Schema schema = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_4)
+            .getSchema(AbstractLuceeIT.class.getResourceAsStream("/apm-server-schema/" + kind + ".json"));
+        assertThat(schema.validate(event)).as("%s does not match the intake schema:%n%s", kind, event.toPrettyString()).isEmpty();
     }
 
     @BeforeEach
