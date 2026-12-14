@@ -270,7 +270,7 @@
                 <!-- not bundled in the Lucee 7+ core anymore -->
                 <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
                 <!-- IOUtil of Lucee 7.1+ initialises Tika -->
-                <dependency><groupId>org.apache.tika</groupId><artifactId>tika-core</artifactId><version>3.0.0</version><scope>test</scope></dependency>
+                <dependency><groupId>org.apache.tika</groupId><artifactId>tika-core</artifactId><version>4.3.0</version><scope>test</scope></dependency>
             </dependencies>
         </profile>
         <profile>
@@ -283,7 +283,7 @@
                 <!-- not bundled in the Lucee 7+ core anymore -->
                 <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
                 <!-- IOUtil of Lucee 7.1+ initialises Tika -->
-                <dependency><groupId>org.apache.tika</groupId><artifactId>tika-core</artifactId><version>3.0.0</version><scope>test</scope></dependency>
+                <dependency><groupId>org.apache.tika</groupId><artifactId>tika-core</artifactId><version>4.3.0</version><scope>test</scope></dependency>
                 <dependency><groupId>oro</groupId><artifactId>oro</artifactId><version>2.0.8</version><scope>test</scope></dependency>
             </dependencies>
         </profile>
