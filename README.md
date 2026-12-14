@@ -147,7 +147,7 @@ of helpers (`AdviceContractTest`). A module that supports another agent supplies
   Lucee line (5.3, 5.4, 6.0, 6.1, 6.2, 7.0, 7.1, 8.0). A WireMock container plays the APM server, Mailpit receives the mails, and every
   event the agent reports is validated against the intake schemas of the APM server. The pages Lucee serves are in `testing/webroot`.
 - `LuceeVersionMatrixTest` (core) loads the real Lucee jar of a line and asserts that every instrumentation matches a method of it, so that a
-  Lucee change that breaks a matcher is found by the tests and not in production. Lucee 8 needs a Java 21 JVM.
+  Lucee change that breaks a matcher is found by the tests and not in production.
 
 ## Notes
 

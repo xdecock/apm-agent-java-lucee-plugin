@@ -7,7 +7,7 @@ import java.util.Map;
 /**
  * The signatures of the tracing the instrumentations are written against, to compile them. No agent is here: every
  * jar that ships the instrumentations ships its own {@code Tracing} with these same methods, for its agent, and none
- * ships this one. {@code TracingContractTest} of each agent module checks that it has them all.
+ * ships this one. the module tests ({@code ElasticModuleTest}, {@code OtelModuleTest}) check that each has them all.
  */
 public final class Tracing {
 

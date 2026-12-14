@@ -104,12 +104,19 @@ public class LuceeHttpInstrumentation extends LuceeInstrumentation {
                 Struct resultStruct = null;
                 try {
                     resultStruct = (Struct)pageContext.getVariable(result);
-                } catch (Throwable e) {}
+                } catch (Throwable e) {
+                    Tracing.debug("Failed to read the result of the cfhttp tag", e);
+                }
                 try {
                     if (resultStruct != null) {
                         try {
                             double statusCode = ((Number) ((java.util.Map<?, ?>) resultStruct).get("status_code")).doubleValue();
-                            Tracing.setHttpStatus(span, (int) statusCode);
+                            if (statusCode > 0) {
+                                Tracing.setHttpStatus(span, (int) statusCode);
+                            } else if (t == null) {
+                                // no status: the request got no answer (with throwonerror=false the tag does not throw)
+                                Tracing.setFailed(span);
+                            }
                         } catch (Throwable e) {
                             Tracing.debug("Failed to read the status code of the cfhttp result", e);
                         }

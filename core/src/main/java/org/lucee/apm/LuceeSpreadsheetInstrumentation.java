@@ -79,10 +79,8 @@ public class LuceeSpreadsheetInstrumentation extends LuceeInstrumentation {
                                         @Advice.Thrown @Nullable Throwable t) {
             if (span != null) {
                 try {
-                    // a failing write is an I/O problem of the caller's stream: reported, unlike CFML control flow
-                    if (t != null) {
-                        Tracing.captureException(span, t);
-                    }
+                    // a failing write fails the span, the error is reported where the request gives up on it
+                    LuceeErrors.markFailed(span, t);
                 } finally {
                     Guards.WRITING.remove();
                     Tracing.close(span);

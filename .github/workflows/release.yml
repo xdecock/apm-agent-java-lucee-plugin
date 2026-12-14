@@ -19,12 +19,17 @@ jobs:
           java-version: 21
           cache: maven
       - name: Set the version of the tag
-        run: .github/scripts/mvnw-retry.sh -B versions:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
+        run: .github/scripts/mvnw-retry.sh -B org.codehaus.mojo:versions-maven-plugin:2.18.0:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
+      - name: Test
+        # the unit tests and the matchers (the integration tests need the images, the CI runs them for the commit)
+        run: .github/scripts/mvnw-retry.sh -B -DskipITs verify
       - name: Package
         run: .github/scripts/mvnw-retry.sh -B -DskipTests -DskipITs package
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" elastic/target/*-plugin.jar otel/target/*-extension.jar \
+          # v1.0.0-rc1 and the like are pre-releases
+          case "$GITHUB_REF_NAME" in *-*) prerelease=--prerelease ;; *) prerelease= ;; esac
+          gh release create "$GITHUB_REF_NAME" elastic/target/*-plugin.jar otel/target/*-extension.jar $prerelease \
             --title "$GITHUB_REF_NAME" --generate-notes
