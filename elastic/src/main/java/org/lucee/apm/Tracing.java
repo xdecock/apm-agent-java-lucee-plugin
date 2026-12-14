@@ -1,5 +1,7 @@
 package org.lucee.apm;
 
+import co.elastic.apm.agent.sdk.logging.Logger;
+import co.elastic.apm.agent.sdk.logging.LoggerFactory;
 import co.elastic.apm.api.ElasticApm;
 import co.elastic.apm.api.HeaderExtractor;
 import co.elastic.apm.api.HeaderInjector;
@@ -7,13 +9,9 @@ import co.elastic.apm.api.Outcome;
 import co.elastic.apm.api.Scope;
 import co.elastic.apm.api.Span;
 import co.elastic.apm.api.Transaction;
-
-import co.elastic.apm.agent.sdk.logging.Logger;
-import co.elastic.apm.agent.sdk.logging.LoggerFactory;
-
-import javax.annotation.Nullable;
 import java.net.URL;
 import java.util.Map;
+import javax.annotation.Nullable;
 
 /**
  * What the instrumentations know of the tracing: the one place that talks to the agent, here the public API of the
@@ -32,8 +30,7 @@ public final class Tracing {
 
     private static final Logger logger = LoggerFactory.getLogger(Tracing.class);
 
-    private Tracing() {
-    }
+    private Tracing() {}
 
     /**
      * Whether a transaction or a span is active: the API returns a noop span, with no id, when none is.
@@ -77,7 +74,8 @@ public final class Tracing {
         if (url != null) {
             port = url.getPort() > 0 ? url.getPort() : url.getDefaultPort();
         }
-        String name = method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " (unparseable URL)" : "");
+        String name =
+                method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " (unparseable URL)" : "");
         Object state = startExit("external", "http", null, name);
         if (state != null && host != null && !host.isEmpty()) {
             setDestination(state, "http", host, port);
@@ -127,7 +125,7 @@ public final class Tracing {
             return null;
         }
         span.setName(name);
-        return new Object[]{span, span.activate()};
+        return new Object[] {span, span.activate()};
     }
 
     static Span span(Object state) {
@@ -191,18 +189,18 @@ public final class Tracing {
      */
     public static Object startTransaction(String name, String type, @Nullable Map<String, String> parent) {
         Transaction transaction = parent != null
-            ? ElasticApm.startTransactionWithRemoteParent(new HeaderExtractor() {
-                @Nullable
-                @Override
-                public String getFirstHeader(String headerName) {
-                    return parent.get(headerName);
-                }
-            })
-            : ElasticApm.startTransaction();
+                ? ElasticApm.startTransactionWithRemoteParent(new HeaderExtractor() {
+                    @Nullable
+                    @Override
+                    public String getFirstHeader(String headerName) {
+                        return parent.get(headerName);
+                    }
+                })
+                : ElasticApm.startTransaction();
         transaction.setName(name);
         transaction.setType(type);
         transaction.setFrameworkName("Lucee");
-        return new Object[]{transaction, transaction.activate()};
+        return new Object[] {transaction, transaction.activate()};
     }
 
     private static HeaderInjector injector(HeaderSetter setter) {
@@ -224,7 +222,6 @@ public final class Tracing {
         // the Elastic agent doesn't instrument that call: the headers of the tag carry the trace
         return null;
     }
-
 
     /** Ends what {@link #adopt} started. */
     public static void release(Object handle) {

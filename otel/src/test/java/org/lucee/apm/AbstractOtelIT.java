@@ -1,6 +1,17 @@
 package org.lucee.apm;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,18 +25,6 @@ import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.MountableFile;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
-import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.TimeUnit;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
-
 /**
  * The OpenTelemetry Java agent and the extension, in the official Lucee images. The agent exports the spans as OTLP/JSON
  * to its log, which is what the tests read.
@@ -37,14 +36,20 @@ abstract class AbstractOtelIT {
     private static final int HTTP_PORT = 8888;
 
     final String imageTag;
-    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
+    private final HttpClient http =
+            HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
 
     @RegisterExtension
     final TestWatcher showLogsOnFailure = new TestWatcher() {
         @Override
         public void testFailed(ExtensionContext context, Throwable cause) {
-            System.err.println("---- " + context.getDisplayName() + " failed on lucee/lucee:" + imageTag + ", what Lucee logged:");
-            lucee.getLogs().lines().filter(l -> !l.contains("OtlpJsonLoggingSpanExporter")).limit(200).forEach(System.err::println);
+            System.err.println(
+                    "---- " + context.getDisplayName() + " failed on lucee/lucee:" + imageTag + ", what Lucee logged:");
+            lucee.getLogs()
+                    .lines()
+                    .filter(l -> !l.contains("OtlpJsonLoggingSpanExporter"))
+                    .limit(200)
+                    .forEach(System.err::println);
         }
     };
 
@@ -63,32 +68,39 @@ abstract class AbstractOtelIT {
         echo.start();
 
         mailtrap = new GenericContainer<>("axllent/mailpit:v1.21")
-            .withNetwork(Network.SHARED).withNetworkAliases("mailtrap")
-            .withExposedPorts(8025)
-            .waitingFor(Wait.forHttp("/api/v1/messages").forPort(8025));
+                .withNetwork(Network.SHARED)
+                .withNetworkAliases("mailtrap")
+                .withExposedPorts(8025)
+                .waitingFor(Wait.forHttp("/api/v1/messages").forPort(8025));
         mailtrap.start();
 
         lucee = new GenericContainer<>("lucee/lucee:" + imageTag)
-            .withNetwork(Network.SHARED)
-            .withExposedPorts(HTTP_PORT)
-            .withCopyFileToContainer(MountableFile.forHostPath(System.getProperty("agent.jar")), "/agent/opentelemetry-javaagent.jar")
-            .withCopyFileToContainer(MountableFile.forHostPath(System.getProperty("extension.jar")), "/agent/extensions/lucee-extension.jar")
-            .withCopyFileToContainer(MountableFile.forClasspathResource("webroot"), "/var/www")
-            .withEnv("LUCEE_JAVA_OPTS", "-Xms64m -Xmx768m -javaagent:/agent/opentelemetry-javaagent.jar"
-                + " -Dotel.javaagent.extensions=/agent/extensions/lucee-extension.jar"
-                + " " + extraJavaOpts()
-                + " -Dotel.service.name=lucee-it -Dotel.traces.exporter=logging-otlp"
-                + " -Dotel.metrics.exporter=none -Dotel.logs.exporter=none"
-                // spans are exported as soon as they are complete
-                + " -Dotel.bsp.schedule.delay=100")
-            .withStartupTimeout(Duration.ofMinutes(5))
-            .waitingFor(Wait.forHttp("/ok.cfm").forPort(HTTP_PORT).forStatusCode(200));
+                .withNetwork(Network.SHARED)
+                .withExposedPorts(HTTP_PORT)
+                .withCopyFileToContainer(
+                        MountableFile.forHostPath(System.getProperty("agent.jar")),
+                        "/agent/opentelemetry-javaagent.jar")
+                .withCopyFileToContainer(
+                        MountableFile.forHostPath(System.getProperty("extension.jar")),
+                        "/agent/extensions/lucee-extension.jar")
+                .withCopyFileToContainer(MountableFile.forClasspathResource("webroot"), "/var/www")
+                .withEnv(
+                        "LUCEE_JAVA_OPTS",
+                        "-Xms64m -Xmx768m -javaagent:/agent/opentelemetry-javaagent.jar"
+                                + " -Dotel.javaagent.extensions=/agent/extensions/lucee-extension.jar"
+                                + " " + extraJavaOpts()
+                                + " -Dotel.service.name=lucee-it -Dotel.traces.exporter=logging-otlp"
+                                + " -Dotel.metrics.exporter=none -Dotel.logs.exporter=none"
+                                // spans are exported as soon as they are complete
+                                + " -Dotel.bsp.schedule.delay=100")
+                .withStartupTimeout(Duration.ofMinutes(5))
+                .waitingFor(Wait.forHttp("/ok.cfm").forPort(HTTP_PORT).forStatusCode(200));
         lucee.start();
     }
 
     @AfterAll
     void stopContainers() {
-        for (GenericContainer<?> container : new GenericContainer<?>[]{lucee, mailtrap, echo}) {
+        for (GenericContainer<?> container : new GenericContainer<?>[] {lucee, mailtrap, echo}) {
             if (container != null) {
                 container.stop();
             }
@@ -98,8 +110,12 @@ abstract class AbstractOtelIT {
     @BeforeEach
     void clear() throws Exception {
         echo.reset();
-        http.send(HttpRequest.newBuilder(URI.create("http://" + mailtrap.getHost() + ":" + mailtrap.getMappedPort(8025) + "/api/v1/messages"))
-            .DELETE().build(), HttpResponse.BodyHandlers.discarding());
+        http.send(
+                HttpRequest.newBuilder(URI.create("http://" + mailtrap.getHost() + ":" + mailtrap.getMappedPort(8025)
+                                + "/api/v1/messages"))
+                        .DELETE()
+                        .build(),
+                HttpResponse.BodyHandlers.discarding());
     }
 
     // ------------------------------------------------------------------------------------------------ the checks
@@ -123,9 +139,12 @@ abstract class AbstractOtelIT {
     void requestReportsWhatTheMeasuringInstrumentationsAddedUp() throws Exception {
         org.junit.jupiter.api.Assumptions.assumeTrue(extraJavaOpts().contains("lucee-unscoped.enabled=true"));
         Run run = run("/stats.cfm");
-        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.lookups"))).isGreaterThan(500);
-        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.total_us"))).isGreaterThan(0);
-        assertThat(Long.parseLong(run.server().attribute("lucee.page_load.count"))).isGreaterThanOrEqualTo(1);
+        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.lookups")))
+                .isGreaterThan(500);
+        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.total_us")))
+                .isGreaterThan(0);
+        assertThat(Long.parseLong(run.server().attribute("lucee.page_load.count")))
+                .isGreaterThanOrEqualTo(1);
         assertThat(run.server().attribute("lucee.page_load.slowest")).endsWith(".cfm");
     }
 
@@ -159,9 +178,16 @@ abstract class AbstractOtelIT {
         assertThat(echoed).hasSize(1);
         // one trace context in the request, and it is of this trace
         assertThat(echoed.get(0).getHeaders().getHeader("traceparent").values()).hasSize(1);
-        assertThat(echoed.get(0).getHeader("traceparent")).as("%s\nall GET spans:\n%s", run,
-            OtelSpans.parse(lucee.getLogs()).all.stream().filter(x -> x.name().startsWith("GET")).map(Object::toString)
-                .collect(java.util.stream.Collectors.joining("\n")) + "\ntrace " + run.traceId).contains(run.traceId);
+        assertThat(echoed.get(0).getHeader("traceparent"))
+                .as(
+                        "%s\nall GET spans:\n%s",
+                        run,
+                        OtelSpans.parse(lucee.getLogs()).all.stream()
+                                        .filter(x -> x.name().startsWith("GET"))
+                                        .map(Object::toString)
+                                        .collect(java.util.stream.Collectors.joining("\n"))
+                                + "\ntrace " + run.traceId)
+                .contains(run.traceId);
     }
 
     @Test
@@ -183,7 +209,7 @@ abstract class AbstractOtelIT {
     @Test
     void uncaughtErrorIsReportedOnce() throws Exception {
         // handled by onError of the application, and ending in the error page of Lucee
-        for (String page : new String[]{"/error.cfm", "/plain/error.cfm"}) {
+        for (String page : new String[] {"/error.cfm", "/plain/error.cfm"}) {
             Run run = run(page);
             assertThat(run.exceptions()).as(page + "\n" + run).hasSize(1).allMatch(m -> m.contains("live-boom"));
         }
@@ -199,7 +225,8 @@ abstract class AbstractOtelIT {
     void cfexecuteSpanDoesNotReportArguments() throws Exception {
         Run run = run("/execute.cfm");
         assertThat(run.spans.named("Execute echo")).as(run.toString()).isNotEmpty();
-        assertThat(run.spans.named("Execute echo").get(0).attribute("lucee.span.type")).isEqualTo("process");
+        assertThat(run.spans.named("Execute echo").get(0).attribute("lucee.span.type"))
+                .isEqualTo("process");
         assertThat(run.spans.toString()).doesNotContain("live-secret-argument");
     }
 
@@ -207,7 +234,10 @@ abstract class AbstractOtelIT {
     void duplicateAndJavaCallsAreSpans() throws Exception {
         Run run = run("/java.cfm");
         assertThat(run.withAction("duplicate")).as(run.toString()).isNotEmpty();
-        assertThat(run.withAction("createObject").size() + run.withAction("javaCall").size()).as(run.toString()).isGreaterThan(0);
+        assertThat(run.withAction("createObject").size()
+                        + run.withAction("javaCall").size())
+                .as(run.toString())
+                .isGreaterThan(0);
     }
 
     @Test
@@ -218,10 +248,12 @@ abstract class AbstractOtelIT {
         assertThat(requests).as(run + " " + run.body).isNotEmpty();
         // the call is a span, and what it runs is another one, which continues the trace of the call
         List<OtelSpans.Span> inner = run.spans.all.stream()
-            .filter(x -> "internalRequest".equals(x.attribute("lucee.span.type")) && "Lucee".equals(x.attribute("lucee.framework")))
-            .collect(java.util.stream.Collectors.toList());
+                .filter(x -> "internalRequest".equals(x.attribute("lucee.span.type"))
+                        && "Lucee".equals(x.attribute("lucee.framework")))
+                .collect(java.util.stream.Collectors.toList());
         assertThat(inner).as(run.toString()).isNotEmpty();
-        assertThat(inner.get(0).parentId()).isIn(requests.stream().map(OtelSpans.Span::spanId).toArray());
+        assertThat(inner.get(0).parentId())
+                .isIn(requests.stream().map(OtelSpans.Span::spanId).toArray());
     }
 
     @Test
@@ -230,7 +262,8 @@ abstract class AbstractOtelIT {
         Run run = run(imageTag.matches("5\\..*") ? "/nested5/index.cfm" : "/nested/index.cfm");
         // the internal request runs the hook of the application too, the one that matters is the one of the request
         List<OtelSpans.Span> hooks = run.withAction("onRequestStart").stream()
-            .filter(x -> x.parentId().equals(run.server().spanId())).collect(java.util.stream.Collectors.toList());
+                .filter(x -> x.parentId().equals(run.server().spanId()))
+                .collect(java.util.stream.Collectors.toList());
         List<OtelSpans.Span> internal = run.withAction("internalRequest");
         assertThat(hooks).as(run.toString()).hasSize(1);
         assertThat(internal).as(run.toString()).hasSize(1);
@@ -245,20 +278,32 @@ abstract class AbstractOtelIT {
         assertThat(submit.get(0).name()).isEqualTo("cfmail");
 
         OtelSpans.Span delivery = spoolerSpan(run);
-        assertThat(delivery).as("the delivery of the mail by the spooler: " + run).isNotNull();
-        assertThat(delivery.parentId()).as("the delivery continues the submission").isEqualTo(submit.get(0).spanId());
+        assertThat(delivery)
+                .as("the delivery of the mail by the spooler: " + run)
+                .isNotNull();
+        assertThat(delivery.parentId())
+                .as("the delivery continues the submission")
+                .isEqualTo(submit.get(0).spanId());
         assertThat(delivery.status()).isNotEqualTo(2);
 
         List<OtelSpans.Span> sends = await().atMost(30, TimeUnit.SECONDS)
-            .until(() -> afterWait(run).withAction("send").stream().filter(x -> "mailer".equals(x.attribute("lucee.span.subtype")))
-                .collect(java.util.stream.Collectors.toList()), l -> !l.isEmpty());
+                .until(
+                        () -> afterWait(run).withAction("send").stream()
+                                .filter(x -> "mailer".equals(x.attribute("lucee.span.subtype")))
+                                .collect(java.util.stream.Collectors.toList()),
+                        l -> !l.isEmpty());
         assertThat(sends.get(0).attribute("server.address")).isEqualTo("mailtrap");
         assertThat(sends.get(0).kind()).isEqualTo(OtelSpans.CLIENT);
-        assertThat(afterWait(run).all.stream().flatMap(x -> x.events("exception").stream()).collect(java.util.stream.Collectors.toList())).isEmpty();
+        assertThat(afterWait(run).all.stream()
+                        .flatMap(x -> x.events("exception").stream())
+                        .collect(java.util.stream.Collectors.toList()))
+                .isEmpty();
 
-        await().atMost(30, TimeUnit.SECONDS).untilAsserted(() -> assertThat(mailtrapRequest("GET")).contains("live-mail-subject"));
+        await().atMost(30, TimeUnit.SECONDS)
+                .untilAsserted(() -> assertThat(mailtrapRequest("GET")).contains("live-mail-subject"));
         // what the mail is about is the application's business, not the monitoring's
-        assertThat(afterWait(run).toString()).doesNotContain("to-live@example.test", "live-mail-subject", "live-mail-body");
+        assertThat(afterWait(run).toString())
+                .doesNotContain("to-live@example.test", "live-mail-subject", "live-mail-body");
     }
 
     @Test
@@ -282,20 +327,29 @@ abstract class AbstractOtelIT {
     void synchronousMailIsASpanOfTheRequest() throws Exception {
         Run run = run("/mail-sync.cfm");
         assertThat(run.withAction("submit")).as(run.toString()).isNotEmpty();
-        assertThat(run.withAction("send").stream().filter(x -> "mailer".equals(x.attribute("lucee.span.subtype"))).count())
-            .as(run.toString()).isGreaterThan(0);
+        assertThat(run.withAction("send").stream()
+                        .filter(x -> "mailer".equals(x.attribute("lucee.span.subtype")))
+                        .count())
+                .as(run.toString())
+                .isGreaterThan(0);
         assertThat(run.exceptions()).isEmpty();
-        await().atMost(30, TimeUnit.SECONDS).untilAsserted(() -> assertThat(mailtrapRequest("GET")).contains("live-mail-subject"));
+        await().atMost(30, TimeUnit.SECONDS)
+                .untilAsserted(() -> assertThat(mailtrapRequest("GET")).contains("live-mail-subject"));
     }
 
     /** Runs last by name: whatever the pages did, the agent did not log a failure of an advice, a helper or a class. */
     @Test
     void zzNothingFailedInTheInstrumentation() {
-        List<String> failures = lucee.getLogs().lines()
-            .filter(l -> !l.contains("OtlpJsonLoggingSpanExporter"))
-            .filter(l -> l.contains("IllegalAccessError") || l.contains("VerifyError") || l.contains("NoClassDefFoundError")
-                || l.contains("NoSuchMethodError") || l.contains("Failed to apply") || l.contains("org.lucee.apm") && l.matches(".*(WARN|ERROR|SEVERE).*"))
-            .collect(java.util.stream.Collectors.toList());
+        List<String> failures = lucee.getLogs()
+                .lines()
+                .filter(l -> !l.contains("OtlpJsonLoggingSpanExporter"))
+                .filter(l -> l.contains("IllegalAccessError")
+                        || l.contains("VerifyError")
+                        || l.contains("NoClassDefFoundError")
+                        || l.contains("NoSuchMethodError")
+                        || l.contains("Failed to apply")
+                        || l.contains("org.lucee.apm") && l.matches(".*(WARN|ERROR|SEVERE).*"))
+                .collect(java.util.stream.Collectors.toList());
         assertThat(failures).isEmpty();
     }
 
@@ -303,15 +357,20 @@ abstract class AbstractOtelIT {
 
     private Run run(String path) throws Exception {
         String traceId = UUID.randomUUID().toString().replace("-", "");
-        HttpResponse<String> response = http.send(HttpRequest.newBuilder(URI.create(
-                "http://" + lucee.getHost() + ":" + lucee.getMappedPort(HTTP_PORT) + path))
-                .header("traceparent", "00-" + traceId + "-0123456789abcdef-01")
-                .timeout(Duration.ofSeconds(60)).GET().build(),
-            HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = http.send(
+                HttpRequest.newBuilder(
+                                URI.create("http://" + lucee.getHost() + ":" + lucee.getMappedPort(HTTP_PORT) + path))
+                        .header("traceparent", "00-" + traceId + "-0123456789abcdef-01")
+                        .timeout(Duration.ofSeconds(60))
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
         // the span of the request is the last one to end
-        OtelSpans spans = await().atMost(30, TimeUnit.SECONDS).pollInterval(500, TimeUnit.MILLISECONDS)
-            .until(() -> OtelSpans.parse(lucee.getLogs()).ofTrace(traceId),
-                s -> s.all.stream().anyMatch(x -> x.kind() == OtelSpans.SERVER));
+        OtelSpans spans = await().atMost(30, TimeUnit.SECONDS)
+                .pollInterval(500, TimeUnit.MILLISECONDS)
+                .until(
+                        () -> OtelSpans.parse(lucee.getLogs()).ofTrace(traceId),
+                        s -> s.all.stream().anyMatch(x -> x.kind() == OtelSpans.SERVER));
         return new Run(traceId, response.statusCode(), response.body(), spans);
     }
 
@@ -322,15 +381,23 @@ abstract class AbstractOtelIT {
 
     /** The span of the spooler that delivers the mail of the request, it runs in its own thread shortly after the submission. */
     private OtelSpans.Span spoolerSpan(Run run) {
-        return await().atMost(60, TimeUnit.SECONDS).pollInterval(500, TimeUnit.MILLISECONDS)
-            .until(() -> afterWait(run).named("Lucee mail spooler").stream().findFirst().orElse(null), x -> x != null);
+        return await().atMost(60, TimeUnit.SECONDS)
+                .pollInterval(500, TimeUnit.MILLISECONDS)
+                .until(
+                        () -> afterWait(run).named("Lucee mail spooler").stream()
+                                .findFirst()
+                                .orElse(null),
+                        x -> x != null);
     }
 
     private String mailtrapRequest(String method) throws Exception {
-        return http.send(HttpRequest.newBuilder(URI.create(
-                "http://" + mailtrap.getHost() + ":" + mailtrap.getMappedPort(8025) + "/api/v1/messages"))
-                .method(method, HttpRequest.BodyPublishers.noBody()).build(),
-            HttpResponse.BodyHandlers.ofString()).body();
+        return http.send(
+                        HttpRequest.newBuilder(URI.create("http://" + mailtrap.getHost() + ":"
+                                        + mailtrap.getMappedPort(8025) + "/api/v1/messages"))
+                                .method(method, HttpRequest.BodyPublishers.noBody())
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString())
+                .body();
     }
 
     static class Run {
@@ -347,7 +414,10 @@ abstract class AbstractOtelIT {
         }
 
         OtelSpans.Span server() {
-            return spans.all.stream().filter(x -> x.kind() == OtelSpans.SERVER).findFirst().orElse(null);
+            return spans.all.stream()
+                    .filter(x -> x.kind() == OtelSpans.SERVER)
+                    .findFirst()
+                    .orElse(null);
         }
 
         List<OtelSpans.Span> withAction(String action) {

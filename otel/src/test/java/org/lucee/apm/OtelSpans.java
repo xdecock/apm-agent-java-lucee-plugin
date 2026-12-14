@@ -2,7 +2,6 @@ package org.lucee.apm;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -48,7 +47,8 @@ class OtelSpans {
     }
 
     OtelSpans ofTrace(String traceId) {
-        return new OtelSpans(all.stream().filter(s -> s.traceId().equals(traceId)).collect(java.util.stream.Collectors.toList()));
+        return new OtelSpans(
+                all.stream().filter(s -> s.traceId().equals(traceId)).collect(java.util.stream.Collectors.toList()));
     }
 
     List<Span> named(String name) {
@@ -56,12 +56,16 @@ class OtelSpans {
     }
 
     List<Span> ofType(String type, String subtype) {
-        return all.stream().filter(s -> type.equals(s.attribute("lucee.span.type"))
-            && (subtype == null || subtype.equals(s.attribute("lucee.span.subtype")))).collect(Collectors.toList());
+        return all.stream()
+                .filter(s -> type.equals(s.attribute("lucee.span.type"))
+                        && (subtype == null || subtype.equals(s.attribute("lucee.span.subtype"))))
+                .collect(Collectors.toList());
     }
 
     List<Span> withAction(String action) {
-        return all.stream().filter(s -> action.equals(s.attribute("lucee.span.action"))).collect(Collectors.toList());
+        return all.stream()
+                .filter(s -> action.equals(s.attribute("lucee.span.action")))
+                .collect(Collectors.toList());
     }
 
     Span byId(String id) {
@@ -107,7 +111,9 @@ class OtelSpans {
             for (JsonNode a : json.path("attributes")) {
                 if (key.equals(a.path("key").asText())) {
                     JsonNode v = a.path("value");
-                    return v.fieldNames().hasNext() ? v.get(v.fieldNames().next()).asText() : null;
+                    return v.fieldNames().hasNext()
+                            ? v.get(v.fieldNames().next()).asText()
+                            : null;
                 }
             }
             return null;
@@ -129,12 +135,15 @@ class OtelSpans {
         }
 
         double millis() {
-            return (json.path("endTimeUnixNano").asLong() - json.path("startTimeUnixNano").asLong()) / 1e6;
+            return (json.path("endTimeUnixNano").asLong()
+                            - json.path("startTimeUnixNano").asLong())
+                    / 1e6;
         }
 
         @Override
         public String toString() {
-            return name() + " kind=" + kind() + " id=" + spanId() + " parent=" + parentId() + " " + json.path("attributes");
+            return name() + " kind=" + kind() + " id=" + spanId() + " parent=" + parentId() + " "
+                    + json.path("attributes");
         }
     }
 }

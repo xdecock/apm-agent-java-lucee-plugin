@@ -20,11 +20,11 @@ public final class RequestStats {
     private long pageLoads;
     private long pageLoadNanos;
     private long slowestPageNanos;
+
     @Nullable
     private String slowestPage;
 
-    private RequestStats() {
-    }
+    private RequestStats() {}
 
     private static RequestStats current() {
         RequestStats stats = CURRENT.get();

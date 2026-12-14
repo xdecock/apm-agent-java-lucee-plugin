@@ -1,15 +1,6 @@
 package org.lucee.apm;
 
-import net.bytebuddy.ByteBuddy;
-import net.bytebuddy.asm.Advice;
-import net.bytebuddy.description.method.MethodDescription;
-import net.bytebuddy.description.type.TypeDescription;
-import net.bytebuddy.dynamic.ClassFileLocator;
-import net.bytebuddy.pool.TypePool;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,8 +15,16 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import net.bytebuddy.ByteBuddy;
+import net.bytebuddy.asm.Advice;
+import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.dynamic.ClassFileLocator;
+import net.bytebuddy.pool.TypePool;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Verifies the instrumentations against the <b>real class files</b> of the Lucee release in
@@ -42,18 +41,18 @@ class LuceeVersionMatrixTest {
      * Instrumentations targeting code that is not shipped in the Lucee core jar (separate extensions).
      */
     private static final Set<String> NOT_IN_CORE = Set.of(
-        LuceeExtensionImageTagInstrumentation.class.getName(),
-        // Apache POI, not part of Lucee
-        LuceeSpreadsheetInstrumentation.class.getName());
+            LuceeExtensionImageTagInstrumentation.class.getName(),
+            // Apache POI, not part of Lucee
+            LuceeSpreadsheetInstrumentation.class.getName());
 
     /**
      * The mail classes are in the core up to Lucee 7.0, and in the Mail extension (not on this classpath) from 7.1.
      */
     private static final Set<String> MAIL = Set.of(
-        LuceeMailSpoolerInstrumentation.class.getName(),
-        LuceeMailSendInstrumentation.class.getName(),
-        LuceeMailSubmitInstrumentation.class.getName(),
-        LuceeMailQueueInstrumentation.class.getName());
+            LuceeMailSpoolerInstrumentation.class.getName(),
+            LuceeMailSendInstrumentation.class.getName(),
+            LuceeMailSubmitInstrumentation.class.getName(),
+            LuceeMailQueueInstrumentation.class.getName());
 
     private static ClassLoader inspectionLoader;
     private static TypePool pool;
@@ -72,13 +71,15 @@ class LuceeVersionMatrixTest {
         collect(coreJar);
 
         locator = new ClassFileLocator.Compound(
-            new ClassFileLocator.ForJarFile(coreJar),
-            ClassFileLocator.ForJarFile.of(jar),
-            ClassFileLocator.ForClassLoader.of(inspectionLoader));
+                new ClassFileLocator.ForJarFile(coreJar),
+                ClassFileLocator.ForJarFile.of(jar),
+                ClassFileLocator.ForClassLoader.of(inspectionLoader));
         pool = new TypePool.Default.WithLazyResolution(
-            new TypePool.CacheProvider.Simple(), locator, TypePool.Default.ReaderMode.FAST,
-            // JDK only, everything else is read from bytes
-            TypePool.ClassLoading.of(ClassLoader.getPlatformClassLoader()));
+                new TypePool.CacheProvider.Simple(),
+                locator,
+                TypePool.Default.ReaderMode.FAST,
+                // JDK only, everything else is read from bytes
+                TypePool.ClassLoading.of(ClassLoader.getPlatformClassLoader()));
     }
 
     private static void collect(JarFile jar) {
@@ -86,7 +87,8 @@ class LuceeVersionMatrixTest {
         while (entries.hasMoreElements()) {
             String name = entries.nextElement().getName();
             if (name.endsWith(".class") && name.startsWith("lucee/")) {
-                classNames.add(name.substring(0, name.length() - ".class".length()).replace('/', '.'));
+                classNames.add(
+                        name.substring(0, name.length() - ".class".length()).replace('/', '.'));
             }
         }
     }
@@ -106,12 +108,13 @@ class LuceeVersionMatrixTest {
 
     @Test
     void allInstrumentationsAreRegistered() throws Exception {
-        Set<String> registered = instrumentations().map(i -> i.getClass().getSimpleName()).collect(Collectors.toSet());
+        Set<String> registered =
+                instrumentations().map(i -> i.getClass().getSimpleName()).collect(Collectors.toSet());
         try (Stream<Path> files = Files.list(Path.of("src/main/java/org/lucee/apm"))) {
             Set<String> declared = files.map(p -> p.getFileName().toString())
-                .filter(n -> n.endsWith("Instrumentation.java") && !n.equals("LuceeInstrumentation.java"))
-                .map(n -> n.substring(0, n.length() - ".java".length()))
-                .collect(Collectors.toSet());
+                    .filter(n -> n.endsWith("Instrumentation.java") && !n.equals("LuceeInstrumentation.java"))
+                    .map(n -> n.substring(0, n.length() - ".java".length()))
+                    .collect(Collectors.toSet());
             assertThat(registered).isEqualTo(new HashSet<>(declared));
         }
     }
@@ -123,7 +126,8 @@ class LuceeVersionMatrixTest {
         if (NOT_IN_CORE.contains(instrumentation.getClass().getName())) {
             return;
         }
-        TypeDescription advice = pool.describe(instrumentation.getAdviceClassName()).resolve();
+        TypeDescription advice =
+                pool.describe(instrumentation.getAdviceClassName()).resolve();
         List<String> woven = new ArrayList<>();
         List<String> failures = new ArrayList<>();
 
@@ -156,24 +160,31 @@ class LuceeVersionMatrixTest {
                 continue;
             }
             try {
-                new ByteBuddy().redefine(type, locator)
-                    .visit(Advice.to(advice, locator).on(instrumentation.getMethodMatcher()))
-                    .make();
-                woven.add(className + methods.stream().map(m -> m.getName()).distinct().collect(Collectors.toList()));
+                new ByteBuddy()
+                        .redefine(type, locator)
+                        .visit(Advice.to(advice, locator).on(instrumentation.getMethodMatcher()))
+                        .make();
+                woven.add(className
+                        + methods.stream().map(m -> m.getName()).distinct().collect(Collectors.toList()));
             } catch (Throwable e) {
                 if (hasCause(e, TypePool.Resolution.NoSuchTypeException.class)) {
                     // optional third party library (smb, ftp...) that is bundled by Lucee as a separate OSGi bundle
                     continue;
                 }
-                failures.add(className + ": " + e + " at " + java.util.Arrays.stream(e.getStackTrace()).limit(8)
-                    .map(StackTraceElement::toString).collect(Collectors.joining(" < ")));
+                failures.add(className + ": " + e + " at "
+                        + java.util.Arrays.stream(e.getStackTrace())
+                                .limit(8)
+                                .map(StackTraceElement::toString)
+                                .collect(Collectors.joining(" < ")));
             }
         }
         assertThat(failures).describedAs(name + " advice cannot be applied").isEmpty();
         boolean mailMovedToExtension = MAIL.contains(instrumentation.getClass().getName())
-            && !classNames.contains("lucee.runtime.net.smtp.SMTPClient");
+                && !classNames.contains("lucee.runtime.net.smtp.SMTPClient");
         if (!mailMovedToExtension) {
-            assertThat(woven).describedAs(name + " matched no method in Lucee " + System.getProperty("lucee.version")).isNotEmpty();
+            assertThat(woven)
+                    .describedAs(name + " matched no method in Lucee " + System.getProperty("lucee.version"))
+                    .isNotEmpty();
         }
     }
 }

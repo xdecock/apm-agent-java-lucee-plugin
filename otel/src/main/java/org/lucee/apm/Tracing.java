@@ -11,12 +11,11 @@ import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
 import io.opentelemetry.context.propagation.TextMapGetter;
 import io.opentelemetry.context.propagation.TextMapSetter;
-
-import javax.annotation.Nullable;
 import java.net.URL;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.annotation.Nullable;
 
 /**
  * What the instrumentations know of the tracing, for the OpenTelemetry API: any OpenTelemetry SDK or agent receives the spans.
@@ -41,8 +40,7 @@ public final class Tracing {
     private static final AttributeKey<String> SUBTYPE = AttributeKey.stringKey("lucee.span.subtype");
     private static final AttributeKey<String> ACTION = AttributeKey.stringKey("lucee.span.action");
 
-    private Tracing() {
-    }
+    private Tracing() {}
 
     /** Set while a call to an HTTP server has its span: the calls inside are the same call. */
     private static final ThreadLocal<Boolean> IN_HTTP = new ThreadLocal<Boolean>();
@@ -97,7 +95,8 @@ public final class Tracing {
             return null;
         }
         String host = url != null ? url.getHost() : null;
-        String name = method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " (unparseable URL)" : "");
+        String name =
+                method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " (unparseable URL)" : "");
         Handle handle = (Handle) startSpan(SpanKind.CLIENT, "external", "http", null, name);
         if (handle != null) {
             Span span = handle.span;
@@ -164,13 +163,14 @@ public final class Tracing {
         return new Handle(Span.fromContext(context), context.makeCurrent(), false, true);
     }
 
-
     public static void release(Object handle) {
         ((Handle) handle).scope.close();
     }
 
     /** How many failures were logged as warnings: the first ones are seen by default, the rest only when asked for. */
-    private static final java.util.concurrent.atomic.AtomicInteger WARNED = new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.concurrent.atomic.AtomicInteger WARNED =
+            new java.util.concurrent.atomic.AtomicInteger();
+
     private static final int WARNINGS = 10;
 
     /**
@@ -208,11 +208,14 @@ public final class Tracing {
      * the headers of a span saved with {@link #inject}, or starts a new trace without.
      */
     public static Object startTransaction(String name, String type, @Nullable Map<String, String> parent) {
-        SpanBuilder builder = tracer().spanBuilder(name).setSpanKind(SpanKind.INTERNAL)
-            .setAttribute(TYPE, type).setAttribute("lucee.framework", "Lucee");
+        SpanBuilder builder = tracer().spanBuilder(name)
+                .setSpanKind(SpanKind.INTERNAL)
+                .setAttribute(TYPE, type)
+                .setAttribute("lucee.framework", "Lucee");
         if (parent != null) {
-            Context context = GlobalOpenTelemetry.getPropagators().getTextMapPropagator()
-                .extract(Context.root(), parent, MapGetter.INSTANCE);
+            Context context = GlobalOpenTelemetry.getPropagators()
+                    .getTextMapPropagator()
+                    .extract(Context.root(), parent, MapGetter.INSTANCE);
             builder.setParent(context);
         } else {
             builder.setNoParent();
@@ -226,8 +229,10 @@ public final class Tracing {
         if (!isActive()) {
             return null;
         }
-        SpanBuilder builder = tracer().spanBuilder(name).setSpanKind(kind)
-            .setAttribute(TYPE, type).setAttribute(SUBTYPE, subtype);
+        SpanBuilder builder = tracer().spanBuilder(name)
+                .setSpanKind(kind)
+                .setAttribute(TYPE, type)
+                .setAttribute(SUBTYPE, subtype);
         if (action != null) {
             builder.setAttribute(ACTION, action);
         }
@@ -236,7 +241,9 @@ public final class Tracing {
     }
 
     private static void inject(Context context, final HeaderSetter setter) {
-        GlobalOpenTelemetry.getPropagators().getTextMapPropagator().inject(context, setter, HeaderSetterAdapter.INSTANCE);
+        GlobalOpenTelemetry.getPropagators()
+                .getTextMapPropagator()
+                .inject(context, setter, HeaderSetterAdapter.INSTANCE);
     }
 
     /** The url without credentials, query and fragment: they may hold secrets. */

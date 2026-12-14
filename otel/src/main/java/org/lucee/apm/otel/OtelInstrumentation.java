@@ -3,15 +3,13 @@ package org.lucee.apm.otel;
 import io.opentelemetry.javaagent.extension.instrumentation.InstrumentationModule;
 import io.opentelemetry.javaagent.extension.instrumentation.TypeInstrumentation;
 import io.opentelemetry.javaagent.extension.instrumentation.TypeTransformer;
+import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
 import org.lucee.apm.LuceeInstrumentation;
-
-import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * An instrumentation of Lucee as the OpenTelemetry Java agent wants it: a module with one type instrumentation. The
@@ -88,7 +86,8 @@ public abstract class OtelInstrumentation extends InstrumentationModule {
 
             @Override
             public void transform(TypeTransformer transformer) {
-                transformer.applyAdviceToMethod(cast(instrumentation.getMethodMatcher()), instrumentation.getAdviceClassName());
+                transformer.applyAdviceToMethod(
+                        cast(instrumentation.getMethodMatcher()), instrumentation.getAdviceClassName());
             }
         });
     }

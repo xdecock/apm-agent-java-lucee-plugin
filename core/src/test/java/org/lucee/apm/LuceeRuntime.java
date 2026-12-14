@@ -1,5 +1,7 @@
 package org.lucee.apm;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,9 +12,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
-
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Gives access to the real Lucee classes of the release under test ({@code -Dlucee.jar}, see the {@code lucee-X.Y}
@@ -28,13 +27,14 @@ final class LuceeRuntime {
     private static File jar;
     private static Path coreLco;
 
-    private LuceeRuntime() {
-    }
+    private LuceeRuntime() {}
 
     static synchronized File jar() {
         if (jar == null) {
             String path = System.getProperty("lucee.jar");
-            assertThat(path).describedAs("-Dlucee.jar must point to a Lucee jar").isNotNull();
+            assertThat(path)
+                    .describedAs("-Dlucee.jar must point to a Lucee jar")
+                    .isNotNull();
             jar = new File(path);
             assertThat(jar).exists();
             // guards against silently testing another release than the one selected
@@ -68,7 +68,6 @@ final class LuceeRuntime {
      */
     static ClassLoader newClassLoader() throws IOException {
         return new URLClassLoader(
-            new URL[]{coreLco().toUri().toURL(), jar().toURI().toURL()},
-            LuceeRuntime.class.getClassLoader());
+                new URL[] {coreLco().toUri().toURL(), jar().toURI().toURL()}, LuceeRuntime.class.getClassLoader());
     }
 }

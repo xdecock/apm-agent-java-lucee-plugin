@@ -1,18 +1,16 @@
 package org.lucee.apm;
 
+import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
+import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
+
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Map;
+import javax.annotation.Nullable;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Map;
-
-import static net.bytebuddy.matcher.ElementMatchers.named;
-import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
-import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 /**
  * Traces the sending of a {@code <cfmail>} by the mail spooler, where its failures are.
@@ -32,7 +30,8 @@ public class LuceeMailSpoolerInstrumentation extends LuceeInstrumentation {
 
     @Override
     public ElementMatcher<? super TypeDescription> getTypeMatcher() {
-        return namedOneOf(LuceeMailSendInstrumentation.CORE_SPOOLER_TASK, LuceeMailSendInstrumentation.EXTENSION_SPOOLER_TASK);
+        return namedOneOf(
+                LuceeMailSendInstrumentation.CORE_SPOOLER_TASK, LuceeMailSendInstrumentation.EXTENSION_SPOOLER_TASK);
     }
 
     @Override
@@ -68,8 +67,8 @@ public class LuceeMailSpoolerInstrumentation extends LuceeInstrumentation {
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onAfterExecute(@Advice.Enter @Nullable Object transaction,
-                                          @Advice.Thrown @Nullable Throwable t) {
+        public static void onAfterExecute(
+                @Advice.Enter @Nullable Object transaction, @Advice.Thrown @Nullable Throwable t) {
             if (transaction != null) {
                 try {
                     Throwable error = LuceeErrors.reportable(t);

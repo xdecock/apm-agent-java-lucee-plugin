@@ -5,8 +5,7 @@ package org.lucee.apm;
  */
 public final class LuceeHttpMethods {
 
-    private LuceeHttpMethods() {
-    }
+    private LuceeHttpMethods() {}
 
     /**
      * The name of the method, {@code UNKNOWN} for a constant that is not one of the tag.

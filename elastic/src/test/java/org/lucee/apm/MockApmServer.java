@@ -18,23 +18,22 @@
  */
 package org.lucee.apm;
 
+import static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder.responseDefinition;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
-
-import static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder.responseDefinition;
-import static com.github.tomakehurst.wiremock.client.WireMock.any;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
 
 /**
  * A mock APM server: accepts everything, and gives back what the agent sent as events, and what other clients sent to it.
@@ -55,10 +54,15 @@ class MockApmServer extends GenericContainer<MockApmServer> {
     protected void containerIsStarted(com.github.dockerjava.api.command.InspectContainerResponse containerInfo) {
         super.containerIsStarted(containerInfo);
         wireMock = WireMock.create().host(getHost()).port(getMappedPort(8080)).build();
-        wireMock.register(any(com.github.tomakehurst.wiremock.matching.UrlPattern.ANY).willReturn(responseDefinition().withStatus(200)));
+        wireMock.register(any(com.github.tomakehurst.wiremock.matching.UrlPattern.ANY)
+                .willReturn(responseDefinition().withStatus(200)));
         // the agent only sends numeric labels to a server that tells its version, like a real one does
-        wireMock.register(WireMock.get(WireMock.urlEqualTo("/")).atPriority(1).willReturn(responseDefinition().withStatus(200)
-            .withHeader("Content-Type", "application/json").withBody("{\"version\":\"8.15.0\"}")));
+        wireMock.register(WireMock.get(WireMock.urlEqualTo("/"))
+                .atPriority(1)
+                .willReturn(responseDefinition()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"version\":\"8.15.0\"}")));
     }
 
     void reset() {
@@ -68,7 +72,8 @@ class MockApmServer extends GenericContainer<MockApmServer> {
     /** All the events (transactions, spans, errors, ...) of the intake requests received so far. */
     List<JsonNode> events() {
         List<JsonNode> events = new ArrayList<>();
-        for (LoggedRequest request : wireMock.find(RequestPatternBuilder.newRequestPattern().withUrl("/intake/v2/events"))) {
+        for (LoggedRequest request :
+                wireMock.find(RequestPatternBuilder.newRequestPattern().withUrl("/intake/v2/events"))) {
             for (String line : inflate(request.getBody()).split("\n")) {
                 if (!line.isBlank()) {
                     try {

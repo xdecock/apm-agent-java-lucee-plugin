@@ -1,22 +1,21 @@
 // lucee.commons.net.http.httpclient.HTTPEngine4Impl#_invoke
 package org.lucee.apm;
 
-import net.bytebuddy.asm.Advice;
-import net.bytebuddy.description.method.MethodDescription;
-import net.bytebuddy.description.type.TypeDescription;
-import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-
 import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
 
-import java.util.Collection;
-import java.util.Arrays;
 import java.net.URL;
-import org.apache.http.client.methods.HttpUriRequest;
+import java.util.Arrays;
+import java.util.Collection;
+import javax.annotation.Nullable;
 import lucee.commons.net.http.HTTPResponse;
+import net.bytebuddy.asm.Advice;
+import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.matcher.ElementMatcher;
+import org.apache.http.client.methods.HttpUriRequest;
+
 /**
  * Instruments the HTTP helper used by Lucee itself, as opposed to {@code <cfhttp>} (see {@link LuceeHttpInstrumentation}):
  * {@code http://} resources ({@code fileRead}, {@code fileExists}... on a URL), extension and Maven downloads...
@@ -35,15 +34,16 @@ public class LuceeHttpEngineInstrumentation extends LuceeInstrumentation {
     public ElementMatcher<? super TypeDescription> getTypeMatcher() {
         // <= 7.x: HTTPEngine4Impl, 8.0+: HTTPEngineBasic (the parent of HTTPEngine)
         return named("lucee.commons.net.http.httpclient.HTTPEngine4Impl")
-            .or(named("lucee.commons.net.http.HTTPEngineBasic"));
+                .or(named("lucee.commons.net.http.HTTPEngineBasic"));
     }
 
     @Override
     public ElementMatcher<? super MethodDescription> getMethodMatcher() {
         // _invoke(URL, HttpUriRequest, ...) in 5.x, renamed invoke(...) from 6.2
-        return named("_invoke").or(named("invoke"))
-            .and(takesArgument(0, URL.class))
-            .and(takesArgument(1, hasSuperType(named("org.apache.http.client.methods.HttpUriRequest"))));
+        return named("_invoke")
+                .or(named("invoke"))
+                .and(takesArgument(0, URL.class))
+                .and(takesArgument(1, hasSuperType(named("org.apache.http.client.methods.HttpUriRequest"))));
     }
 
     @Override
@@ -55,34 +55,36 @@ public class LuceeHttpEngineInstrumentation extends LuceeInstrumentation {
     public String getAdviceClassName() {
         return "org.lucee.apm.LuceeHttpEngineInstrumentation$CfHTTPEngineAdvice";
     }
+
     public static class CfHTTPEngineAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static @Nullable Object onBeforeExecute(
-                @Advice.Argument(value=0) @Nullable URL url,
-                @Advice.Argument(value=1) @Nullable HttpUriRequest request) {
+                @Advice.Argument(value = 0) @Nullable URL url,
+                @Advice.Argument(value = 1) @Nullable HttpUriRequest request) {
 
             if (!Tracing.isActive()) {
                 return null;
             }
 
-            
             String method = (request != null) ? request.getMethod() : "UNKNOWN";
             Object span = Tracing.startHttp(method, url, null);
             if (span != null && request != null) {
                 try {
                     Tracing.inject(span, new LuceeHttpEngineHeaderSetter(request));
                 } catch (Throwable e) {
-                    Tracing.debug("Failed to add the trace headers to the HTTP request, the trace stops at this request", e);
+                    Tracing.debug(
+                            "Failed to add the trace headers to the HTTP request, the trace stops at this request", e);
                 }
             }
             return span;
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onAfterExecute(@Advice.Return @Nullable HTTPResponse response,
-                                          @Advice.Enter @Nullable Object span,
-                                          @Advice.Thrown @Nullable Throwable t) {
+        public static void onAfterExecute(
+                @Advice.Return @Nullable HTTPResponse response,
+                @Advice.Enter @Nullable Object span,
+                @Advice.Thrown @Nullable Throwable t) {
             if (span != null) {
                 try {
                     if (t != null) {

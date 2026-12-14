@@ -1,20 +1,18 @@
 package org.lucee.apm;
 
+import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
+import static net.bytebuddy.matcher.ElementMatchers.named;
+import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
+import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
+
+import java.sql.Connection;
+import java.util.Arrays;
+import java.util.Collection;
+import javax.annotation.Nullable;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-
-import static net.bytebuddy.matcher.ElementMatchers.named;
-import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
-import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
-import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
-
-import java.util.Collection;
-import java.util.Arrays;
-import java.sql.Connection;
 
 public class LuceeDBManagerBeginIntegerInstrumentation extends LuceeInstrumentation {
 
@@ -25,8 +23,7 @@ public class LuceeDBManagerBeginIntegerInstrumentation extends LuceeInstrumentat
 
     @Override
     public ElementMatcher<? super MethodDescription> getMethodMatcher() {
-        return named("begin")
-            .and(takesArguments(1).and(takesArgument(0, int.class)));
+        return named("begin").and(takesArguments(1).and(takesArgument(0, int.class)));
     }
 
     @Override
@@ -42,14 +39,14 @@ public class LuceeDBManagerBeginIntegerInstrumentation extends LuceeInstrumentat
     public static class CfDBMBeginIntegerAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
-        public static Object onBeforeExecute(@Advice.Argument(value=0) int isolationMode) {
+        public static Object onBeforeExecute(@Advice.Argument(value = 0) int isolationMode) {
 
             if (!Tracing.isActive()) {
                 return null;
             }
 
             String transactionIsolationLvl = String.valueOf(isolationMode);
-            switch(isolationMode) {
+            switch (isolationMode) {
                 case Connection.TRANSACTION_READ_UNCOMMITTED:
                     transactionIsolationLvl = "read_uncommitted";
                     break;
@@ -66,13 +63,12 @@ public class LuceeDBManagerBeginIntegerInstrumentation extends LuceeInstrumentat
                     transactionIsolationLvl = "none";
                     break;
             }
-            
+
             return Tracing.start("app", "internal", "begin", "BEGIN " + transactionIsolationLvl);
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onAfterExecute(@Advice.Enter @Nullable Object span,
-                                          @Advice.Thrown @Nullable Throwable t) {
+        public static void onAfterExecute(@Advice.Enter @Nullable Object span, @Advice.Thrown @Nullable Throwable t) {
             if (span != null) {
                 LuceeErrors.end(span, t);
             }

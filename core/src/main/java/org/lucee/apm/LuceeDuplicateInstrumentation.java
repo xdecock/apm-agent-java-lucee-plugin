@@ -1,16 +1,14 @@
 package org.lucee.apm;
 
+import static net.bytebuddy.matcher.ElementMatchers.named;
+
+import java.util.Arrays;
+import java.util.Collection;
+import javax.annotation.Nullable;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-
-import static net.bytebuddy.matcher.ElementMatchers.named;
-
-import java.util.Collection;
-import java.util.Arrays;
 
 public class LuceeDuplicateInstrumentation extends LuceeInstrumentation {
     // lucee.runtime.op.Duplicator#duplicate
@@ -33,8 +31,8 @@ public class LuceeDuplicateInstrumentation extends LuceeInstrumentation {
     public String getAdviceClassName() {
         return "org.lucee.apm.LuceeDuplicateInstrumentation$CfDuplicateAdvice";
     }
-    public static class CfDuplicateAdvice {
 
+    public static class CfDuplicateAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute() {
@@ -62,8 +60,7 @@ public class LuceeDuplicateInstrumentation extends LuceeInstrumentation {
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onAfterExecute(@Advice.Enter @Nullable Object span,
-                                          @Advice.Thrown @Nullable Throwable t) {
+        public static void onAfterExecute(@Advice.Enter @Nullable Object span, @Advice.Thrown @Nullable Throwable t) {
             if (span != null) {
                 try {
                     LuceeErrors.markFailed(span, t);

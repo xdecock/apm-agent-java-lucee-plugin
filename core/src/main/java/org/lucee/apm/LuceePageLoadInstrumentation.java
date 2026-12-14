@@ -1,12 +1,5 @@
 package org.lucee.apm;
 
-import net.bytebuddy.asm.Advice;
-import net.bytebuddy.description.method.MethodDescription;
-import net.bytebuddy.description.type.TypeDescription;
-import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-
 import static net.bytebuddy.matcher.ElementMatchers.isStatic;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.not;
@@ -14,7 +7,12 @@ import static net.bytebuddy.matcher.ElementMatchers.not;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import javax.annotation.Nullable;
 import lucee.runtime.PageSource;
+import net.bytebuddy.asm.Advice;
+import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.matcher.ElementMatcher;
 
 /**
  * What a request spends getting its templates ready: {@code PageSourceImpl#loadPage}, which reads the class of a
@@ -72,7 +70,8 @@ public class LuceePageLoadInstrumentation extends LuceeInstrumentation {
                 Guards.LOADING_PAGE.remove();
                 long nanos = System.nanoTime() - ((Long) start).longValue();
                 // the name of the page is only looked up for the slowest
-                RequestStats.pageLoad(nanos, RequestStats.isSlowestPage(nanos) && ps != null ? ps.getRealpathWithVirtual() : null);
+                RequestStats.pageLoad(
+                        nanos, RequestStats.isSlowestPage(nanos) && ps != null ? ps.getRealpathWithVirtual() : null);
             }
         }
     }

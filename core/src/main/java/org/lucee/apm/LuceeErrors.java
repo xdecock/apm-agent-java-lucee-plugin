@@ -1,8 +1,7 @@
 package org.lucee.apm;
 
-
-import javax.annotation.Nullable;
 import java.lang.reflect.Method;
+import javax.annotation.Nullable;
 
 /**
  * What Lucee throws, and what is worth reporting as an error.
@@ -22,8 +21,7 @@ public final class LuceeErrors {
     private static final String ABORT = "lucee.runtime.exp.Abort";
     private static final String REQUEST_TIMEOUT = "lucee.runtime.exp.RequestTimeoutException";
 
-    private LuceeErrors() {
-    }
+    private LuceeErrors() {}
 
     /**
      * Lucee wraps exceptions raised while calling an {@code Application.cfc} event, and boxes them when they have to cross
@@ -41,7 +39,8 @@ public final class LuceeErrors {
                 inner = (Throwable) m.invoke(t);
             } catch (Throwable e) {
                 // keep what we have: the error is reported wrapped, a Lucee change is the likely cause
-                Tracing.debug("Failed to unwrap the Lucee exception " + t.getClass().getName(), e);
+                Tracing.debug(
+                        "Failed to unwrap the Lucee exception " + t.getClass().getName(), e);
             }
             if (inner == null || inner == t) {
                 break;

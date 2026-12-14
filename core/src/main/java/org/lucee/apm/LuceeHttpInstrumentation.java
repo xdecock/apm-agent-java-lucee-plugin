@@ -1,23 +1,20 @@
 package org.lucee.apm;
 
-import net.bytebuddy.asm.Advice;
-import net.bytebuddy.description.method.MethodDescription;
-import net.bytebuddy.description.type.TypeDescription;
-import net.bytebuddy.matcher.ElementMatcher;
-
-import javax.annotation.Nullable;
-
 import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
-
+import javax.annotation.Nullable;
 import lucee.runtime.PageContext;
 import lucee.runtime.type.Struct;
+import net.bytebuddy.asm.Advice;
+import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.matcher.ElementMatcher;
 
 /**
  * Instruments the {@code <cfhttp>} tag ({@code lucee.runtime.tag.Http#doEndTag}), where the request is built from the
@@ -35,8 +32,7 @@ public class LuceeHttpInstrumentation extends LuceeInstrumentation {
     // lucee.runtime.tag.Http#doEndTag
     @Override
     public ElementMatcher<? super TypeDescription> getTypeMatcher() {
-        return named("lucee.runtime.tag.Http").
-            and(hasSuperType(named("lucee.runtime.ext.tag.BodyTagImpl")));
+        return named("lucee.runtime.tag.Http").and(hasSuperType(named("lucee.runtime.ext.tag.BodyTagImpl")));
     }
 
     @Override
@@ -53,20 +49,20 @@ public class LuceeHttpInstrumentation extends LuceeInstrumentation {
     public String getAdviceClassName() {
         return "org.lucee.apm.LuceeHttpInstrumentation$CfHTTPAdvice";
     }
+
     public static class CfHTTPAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(
-                @Advice.FieldValue(value="method") short methodId,
-                @Advice.FieldValue(value="url") @Nullable String objurl,
-                @Advice.FieldValue(value="params") @Nullable ArrayList<?> params,
+                @Advice.FieldValue(value = "method") short methodId,
+                @Advice.FieldValue(value = "url") @Nullable String objurl,
+                @Advice.FieldValue(value = "params") @Nullable ArrayList<?> params,
                 @Advice.This Object httpTag) {
 
             if (!Tracing.isActive()) {
                 return null;
             }
 
-            
             // Use Lucee converter as url without protocol are accepted
             if (objurl == null || objurl.trim().isEmpty()) {
                 // nothing to report: a span for "http://null" would be misleading
@@ -89,28 +85,31 @@ public class LuceeHttpInstrumentation extends LuceeInstrumentation {
                     Tracing.inject(span, new LuceeHttpHeaderSetter(httpTag));
                 } catch (Throwable e) {
                     // the span is active: failing here would skip the exit advice and leave it active forever
-                    Tracing.debug("Failed to add the trace headers to the cfhttp tag, the trace stops at this request", e);
+                    Tracing.debug(
+                            "Failed to add the trace headers to the cfhttp tag, the trace stops at this request", e);
                 }
             }
             return span;
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onAfterExecute(@Advice.Enter @Nullable Object span,
-                                          @Advice.Thrown @Nullable Throwable t,
-                                          @Advice.FieldValue(value="result") @Nullable String result,
-                                          @Advice.FieldValue(value="pageContext") @Nullable PageContext pageContext) {
+        public static void onAfterExecute(
+                @Advice.Enter @Nullable Object span,
+                @Advice.Thrown @Nullable Throwable t,
+                @Advice.FieldValue(value = "result") @Nullable String result,
+                @Advice.FieldValue(value = "pageContext") @Nullable PageContext pageContext) {
             if (span != null) {
                 Struct resultStruct = null;
                 try {
-                    resultStruct = (Struct)pageContext.getVariable(result);
+                    resultStruct = (Struct) pageContext.getVariable(result);
                 } catch (Throwable e) {
                     Tracing.debug("Failed to read the result of the cfhttp tag", e);
                 }
                 try {
                     if (resultStruct != null) {
                         try {
-                            double statusCode = ((Number) ((java.util.Map<?, ?>) resultStruct).get("status_code")).doubleValue();
+                            double statusCode =
+                                    ((Number) ((java.util.Map<?, ?>) resultStruct).get("status_code")).doubleValue();
                             if (statusCode > 0) {
                                 Tracing.setHttpStatus(span, (int) statusCode);
                             } else if (t == null) {
@@ -127,6 +126,5 @@ public class LuceeHttpInstrumentation extends LuceeInstrumentation {
                 }
             }
         }
-
     }
 }

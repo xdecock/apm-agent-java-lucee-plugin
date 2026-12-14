@@ -1,10 +1,9 @@
 package org.lucee.apm;
 
+import java.util.Collection;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
-
-import java.util.Collection;
 
 /**
  * What an instrumentation of Lucee is, whatever agent applies it: where it goes, and the advice that goes there.

@@ -1,10 +1,9 @@
 package org.lucee.apm;
 
-
-import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.annotation.Nullable;
 
 /**
  * Links the two halves of a mail: the {@code <cfmail>} that queues it (in the request) and the spooler attempts that
@@ -21,13 +20,13 @@ public final class LuceeMailContext {
      * The trace context of each queued mail, by the id of its spooler task. An entry stays until it is evicted, the
      * oldest first: the spooler tries again after a failure, and every attempt continues the trace of the cfmail.
      */
-    public static final Map<String, Map<String, String>> SUBMISSIONS = Collections.synchronizedMap(
-        new LinkedHashMap<String, Map<String, String>>(64, 0.75f, false) {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<String, Map<String, String>> eldest) {
-                return size() > MAX_PENDING;
-            }
-        });
+    public static final Map<String, Map<String, String>> SUBMISSIONS =
+            Collections.synchronizedMap(new LinkedHashMap<String, Map<String, String>>(64, 0.75f, false) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Map<String, String>> eldest) {
+                    return size() > MAX_PENDING;
+                }
+            });
 
     /**
      * {@code SpoolerTask#getId()}, assigned by the spooler when the task is added.
@@ -38,8 +37,12 @@ public final class LuceeMailContext {
             Object id = task != null ? task.getClass().getMethod("getId").invoke(task) : null;
             return id instanceof String ? (String) id : null;
         } catch (Throwable e) {
-            // without the id the delivery can not continue the trace of the submission, a Lucee change is the likely cause
-            Tracing.debug("Failed to read the id of the spooler task " + (task != null ? task.getClass().getName() : null), e);
+            // without the id the delivery can not continue the trace of the submission, a Lucee change is the likely
+            // cause
+            Tracing.debug(
+                    "Failed to read the id of the spooler task "
+                            + (task != null ? task.getClass().getName() : null),
+                    e);
             return null;
         }
     }
@@ -60,19 +63,22 @@ public final class LuceeMailContext {
             if (hosts instanceof String[] && ((String[]) hosts).length > 0) {
                 Object port = field(client, "port");
                 int number = port instanceof Number && ((Number) port).intValue() > 0 ? ((Number) port).intValue() : 25;
-                return new Object[]{((String[]) hosts)[0], number};
+                return new Object[] {((String[]) hosts)[0], number};
             }
             if (servers instanceof Object[] && ((Object[]) servers).length > 0) {
                 Object server = ((Object[]) servers)[0];
                 Object host = server.getClass().getMethod("getHostName").invoke(server);
                 Object port = server.getClass().getMethod("getPort").invoke(server);
                 if (host instanceof String && port instanceof Number) {
-                    return new Object[]{host, ((Number) port).intValue()};
+                    return new Object[] {host, ((Number) port).intValue()};
                 }
             }
         } catch (Throwable e) {
             // the destination is optional, without it the span only has no address, a Lucee change is the likely cause
-            Tracing.debug("Failed to read the SMTP destination of " + (client != null ? client.getClass().getName() : null), e);
+            Tracing.debug(
+                    "Failed to read the SMTP destination of "
+                            + (client != null ? client.getClass().getName() : null),
+                    e);
         }
         return null;
     }
@@ -83,6 +89,5 @@ public final class LuceeMailContext {
         return field.get(target);
     }
 
-    private LuceeMailContext() {
-    }
+    private LuceeMailContext() {}
 }
