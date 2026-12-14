@@ -31,6 +31,8 @@
         <otel.agent.version>2.34.0</otel.agent.version>
         <otel.extension-api.version>2.34.0-alpha</otel.extension-api.version>
         <otel.api.version>1.69.0</otel.api.version>
+        <spotless.version>3.12.0</spotless.version>
+        <palantir-java-format.version>2.103.0</palantir-java-format.version>
     </properties>
 
     <dependencies>
@@ -86,6 +88,26 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-dependency-plugin</artifactId>
                     <version>3.11.0</version>
+                </plugin>
+                <!--
+                  The code style. Not part of the build: ./mvnw spotless:check tells what is not formatted, ./mvnw spotless:apply
+                  formats it. 4 spaces and 120 columns, which is what the code has.
+                -->
+                <plugin>
+                    <groupId>com.diffplug.spotless</groupId>
+                    <artifactId>spotless-maven-plugin</artifactId>
+                    <version>${spotless.version}</version>
+                    <configuration>
+                        <java>
+                            <includes>
+                                <include>src/**/*.java</include>
+                            </includes>
+                            <palantirJavaFormat>
+                                <version>${palantir-java-format.version}</version>
+                            </palantirJavaFormat>
+                            <removeUnusedImports/>
+                        </java>
+                    </configuration>
                 </plugin>
             </plugins>
         </pluginManagement>
