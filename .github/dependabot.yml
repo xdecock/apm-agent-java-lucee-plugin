@@ -10,8 +10,11 @@ updates:
       # same for the OpenTelemetry agent, its extension API (alpha) and its API: bumped together, on purpose
       - dependency-name: "io.opentelemetry*"
       - dependency-name: "io.opentelemetry.javaagent:*"
+      # compiled against the version the two agents bundle (Elastic 1.57.2 and the OpenTelemetry extension API 2.34.0 both 1.18.17), so it moves with them
+      - dependency-name: "net.bytebuddy:*"
       # these mirror what each Lucee line ships, they are pinned per lucee-X.Y profile on purpose
       - dependency-name: "jakarta.servlet:jakarta.servlet-api"
+      - dependency-name: "jakarta.servlet.jsp:jakarta.servlet.jsp-api"
       - dependency-name: "org.apache.tika:tika-core"
       - dependency-name: "commons-io:commons-io"
       - dependency-name: "com.sun.mail:jakarta.mail"
