@@ -57,6 +57,7 @@ import org.testcontainers.utility.MountableFile;
  * and waits for the events of it.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@org.junit.jupiter.api.TestMethodOrder(org.junit.jupiter.api.MethodOrderer.MethodName.class)
 abstract class AbstractLuceeIT {
 
     private static final String AGENT_IN_CONTAINER = "/agent/elastic-apm-agent.jar";
@@ -390,6 +391,26 @@ abstract class AbstractLuceeIT {
     // ------------------------------------------------------------------------------------------------ helpers
 
     /** The log of the container is mostly the debug output of the agent tracing types and spans: keeps the end of what is worth reading. */
+    /**
+     * Runs last by name: whatever the pages did, the agent did not log a failure of an advice, a helper or a class, and
+     * neither the agent nor the plugin logged a warning or an error (the first failures that an advice swallows are warnings).
+     */
+    @Test
+    void zzNothingFailedInTheInstrumentation() {
+        List<String> failures = lucee.getLogs()
+                .lines()
+                // the agent's reminder at startup, nothing to do with the plugin
+                .filter(l -> !l.contains("StartupInfo"))
+                .filter(l -> l.contains("IllegalAccessError")
+                        || l.contains("VerifyError")
+                        || l.contains("NoClassDefFoundError")
+                        || l.contains("NoSuchMethodError")
+                        || l.contains("Failed to instrument")
+                        || l.matches(".* \\[[^]]*] (WARN|ERROR|SEVERE) +(co\\.elastic|org\\.lucee).*"))
+                .collect(java.util.stream.Collectors.toList());
+        assertThat(failures).isEmpty();
+    }
+
     private static String relevant(String logs) {
         List<String> lines = java.util.Arrays.stream(logs.split("\n"))
                 // what the plugin logged, the warnings and the errors: the rest is the agent tracing every type and
