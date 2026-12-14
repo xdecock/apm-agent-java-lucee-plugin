@@ -169,8 +169,18 @@ public final class Tracing {
         ((Handle) handle).scope.close();
     }
 
+    /** How many failures were logged as warnings: the first ones are seen by default, the rest only when asked for. */
+    private static final java.util.concurrent.atomic.AtomicInteger WARNED = new java.util.concurrent.atomic.AtomicInteger();
+    private static final int WARNINGS = 10;
+
+    /**
+     * A failure of the instrumentation that is swallowed, so that it never breaks the application. The first ones are
+     * warnings: they are the sign of something that does not work (a Lucee version that is not supported), and the
+     * default configuration of the logging hides the finer levels. The logger is {@code org.lucee.apm}.
+     */
     public static void debug(String message, @Nullable Throwable t) {
-        logger.log(Level.FINE, message, t);
+        Level level = WARNED.get() < WARNINGS && WARNED.getAndIncrement() < WARNINGS ? Level.WARNING : Level.FINE;
+        logger.log(level, message, t);
     }
 
     public static void inject(Object handle, HeaderSetter setter) {

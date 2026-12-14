@@ -40,6 +40,8 @@ own. Errors are recorded as exception events. Each instrumentation is switched o
 `-Dotel.instrumentation.<name>.enabled=false`, `lucee-lock`, `lucee-cfhttp`... or `lucee` for all of them (except the measuring ones, see
 below, which are off and switched on one by one).
 
+A failure of an instrumentation never reaches the application: it is logged by `org.lucee.apm` (the first ten as warnings, then at `FINE`).
+
 Built and tested against the agent 2.34.0 (the extension API is `alpha` and changes between releases: pin the agent version, test an
 upgrade). The agent instruments the Apache HttpClient that `cfhttp` uses: the call makes a client span of its own, under the one of
 the plugin, which is where the trace goes on to the server.

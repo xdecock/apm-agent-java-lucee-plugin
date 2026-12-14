@@ -124,7 +124,7 @@ abstract class AbstractOtelIT {
         org.junit.jupiter.api.Assumptions.assumeTrue(extraJavaOpts().contains("lucee-unscoped.enabled=true"));
         Run run = run("/stats.cfm");
         assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.lookups"))).isGreaterThan(500);
-        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.total_us"))).isGreaterThanOrEqualTo(0);
+        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.total_us"))).isGreaterThan(0);
         assertThat(Long.parseLong(run.server().attribute("lucee.page_load.count"))).isGreaterThanOrEqualTo(1);
         assertThat(run.server().attribute("lucee.page_load.slowest")).endsWith(".cfm");
     }
@@ -245,10 +245,11 @@ abstract class AbstractOtelIT {
         assertThat(submit.get(0).name()).isEqualTo("cfmail");
 
         OtelSpans.Span delivery = spoolerSpan(run);
+        assertThat(delivery).as("the delivery of the mail by the spooler: " + run).isNotNull();
         assertThat(delivery.parentId()).as("the delivery continues the submission").isEqualTo(submit.get(0).spanId());
         assertThat(delivery.status()).isNotEqualTo(2);
 
-        List<OtelSpans.Span> sends = spoolerSpan(run) == null ? null : await().atMost(30, TimeUnit.SECONDS)
+        List<OtelSpans.Span> sends = await().atMost(30, TimeUnit.SECONDS)
             .until(() -> afterWait(run).withAction("send").stream().filter(x -> "mailer".equals(x.attribute("lucee.span.subtype")))
                 .collect(java.util.stream.Collectors.toList()), l -> !l.isEmpty());
         assertThat(sends.get(0).attribute("server.address")).isEqualTo("mailtrap");
