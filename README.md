@@ -22,6 +22,26 @@ or `ELASTIC_APM_PLUGINS_DIR=/agent/plugins`. With the Lucee docker images the op
 The plugin uses the public API of the agent (`co.elastic.apm.api`), which the agent only serves when the `public-api`
 instrumentation is enabled (it is by default): do not disable it.
 
+## OpenTelemetry Java agent
+
+The same instrumentations run on the OpenTelemetry Java agent, as an extension. Put `lucee-apm-otel-<version>-extension.jar` next to
+the agent and load it:
+
+```
+-javaagent:/agent/opentelemetry-javaagent.jar -Dotel.javaagent.extensions=/agent/lucee-apm-otel-<version>-extension.jar
+```
+
+The spans go wherever the agent exports to. OpenTelemetry has no span type, subtype, action or transaction type: they are the attributes
+`lucee.span.type`, `lucee.span.subtype` and `lucee.span.action` (`lucee.framework` on the spans that stand for a unit of work).
+Calls to another service (`cfhttp`, SMTP) are client spans with the attributes of the HTTP client and the destination, the rest are
+internal spans. A mail delivery and an `internalRequest()` are child spans of the span that started them, not transactions of their
+own. Errors are recorded as exception events. Each instrumentation is switched off with
+`-Dotel.instrumentation.<name>.enabled=false`, `lucee-lock`, `lucee-cfhttp`... or `lucee` for all of them.
+
+Built and tested against the agent 2.34.0 (the extension API is `alpha` and changes between releases: pin the agent version, test an
+upgrade). The agent instruments the Apache HttpClient that `cfhttp` uses: the call makes a client span of its own, under the one of
+the plugin, which is where the trace goes on to the server.
+
 ## Agent versions
 
 Built and tested against the Elastic APM Java agent 1.57.2. It only uses the plugin SDK and the public API (`co.elastic.apm.api`),
@@ -81,6 +101,7 @@ One code base of what is Lucee, one thin module per agent:
 | `tracing-api` | `HeaderSetter` and the signatures of `Tracing`, the facade the instrumentations are written against. Only `HeaderSetter` is shipped |
 | `core` | The 22 instrumentations: matchers and advices, the error rules. They only know `Tracing`, never an agent |
 | `elastic` | The plugin of the Elastic agent: its `Tracing` (public API `co.elastic.apm.api`), one adapter per instrumentation, the integration tests |
+| `otel` | The extension of the OpenTelemetry Java agent: its `Tracing` (OpenTelemetry API), one module per instrumentation, the integration tests |
 
 The advices can be copied into the instrumented class by an agent that inlines them, so they only refer to the JDK, Lucee and a short list
 of helpers (`AdviceContractTest`). A module that supports another agent supplies its own `Tracing` with the same methods
@@ -91,7 +112,8 @@ of helpers (`AdviceContractTest`). A module that supports another agent supplies
 ```
 ./mvnw package                  # the plugin jar, elastic/target
 ./mvnw verify                   # also runs the integration tests, which need docker
-./mvnw verify -pl elastic -am -Dit.test='Lucee71IT'
+./mvnw verify -pl elastic -am -Dit.test='Lucee71IT'   # the Elastic plugin
+./mvnw verify -pl otel -am -Dit.test='Lucee71OtelIT'  # the OpenTelemetry extension
 ./mvnw verify -Delastic.agent.version=1.57.2
 ./mvnw test -pl core -am -Plucee-6.2   # the matcher test, against the jar of another Lucee line
 ./run-version-matrix.sh         # ... and against all of them

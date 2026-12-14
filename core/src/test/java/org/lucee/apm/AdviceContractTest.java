@@ -32,7 +32,7 @@ class AdviceContractTest {
     void adviceClassesOnlyUseWhatTheyMay() throws Exception {
         List<String> names = LuceeVersionMatrixTest.instrumentations()
             .map(i -> i.getAdviceClassName()).collect(java.util.stream.Collectors.toList());
-        assertThat(names).hasSize(22);
+        assertThat(names).hasSize(23);
         List<String> problems = new java.util.ArrayList<>();
         for (String advice : names) {
             Set<String> used = referencedClasses(advice);
@@ -44,9 +44,49 @@ class AdviceContractTest {
         assertThat(problems).as("what an advice refers to, and is not a helper").isEmpty();
     }
 
+    /** What the advice calls or reads in the helpers: kind, owner, name, descriptor. */
+    private static final List<String[]> members = new java.util.ArrayList<>();
+
+    /**
+     * Once copied into a class of Lucee, an advice is in another package: what it uses of the helpers has to be public.
+     */
+    @Test
+    void whatTheAdvicesUseOfTheHelpersIsPublic() throws Exception {
+        List<String> problems = new java.util.ArrayList<>();
+        for (String advice : LuceeVersionMatrixTest.instrumentations().map(i -> i.getAdviceClassName()).collect(java.util.stream.Collectors.toList())) {
+            referencedClasses(advice);
+            for (String[] m : new java.util.ArrayList<>(members)) {
+                String owner = m[1].replace('/', '.');
+                if (!HELPERS.contains(owner)) {
+                    continue;
+                }
+                Class<?> type = Class.forName(owner);
+                if (!java.lang.reflect.Modifier.isPublic(type.getModifiers())) {
+                    problems.add(advice + " -> " + owner + " is not public");
+                    continue;
+                }
+                int modifiers;
+                if (m[0].equals("field")) {
+                    modifiers = type.getDeclaredField(m[2]).getModifiers();
+                } else if (m[2].equals("<init>")) {
+                    modifiers = java.util.Arrays.stream(type.getDeclaredConstructors())
+                        .filter(c -> Type.getConstructorDescriptor(c).equals(m[3])).findFirst().get().getModifiers();
+                } else {
+                    modifiers = java.util.Arrays.stream(type.getDeclaredMethods())
+                        .filter(c -> c.getName().equals(m[2]) && Type.getMethodDescriptor(c).equals(m[3])).findFirst().get().getModifiers();
+                }
+                if (!java.lang.reflect.Modifier.isPublic(modifiers)) {
+                    problems.add(advice + " -> " + owner + "." + m[2] + " is not public");
+                }
+            }
+        }
+        assertThat(problems).isEmpty();
+    }
+
     /** The classes the code of the class refers to: its instructions and its signatures, not its nesting. */
     private static Set<String> referencedClasses(String name) throws Exception {
         final Set<String> classes = new TreeSet<>();
+        members.clear();
         try (InputStream in = AdviceContractTest.class.getClassLoader().getResourceAsStream(name.replace('.', '/') + ".class")) {
             new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
                 @Override
@@ -63,12 +103,14 @@ class AdviceContractTest {
 
                         @Override
                         public void visitFieldInsn(int opcode, String owner, String n, String d) {
+                            members.add(new String[]{"field", owner, n, d});
                             add(Type.getObjectType(owner));
                             add(Type.getType(d));
                         }
 
                         @Override
                         public void visitMethodInsn(int opcode, String owner, String n, String d, boolean itf) {
+                            members.add(new String[]{"method", owner, n, d});
                             classes.add(owner.replace('/', '.'));
                         }
 

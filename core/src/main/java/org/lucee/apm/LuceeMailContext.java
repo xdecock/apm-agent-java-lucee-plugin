@@ -13,11 +13,11 @@ import java.util.Map;
  * context of the submission is kept under that id, and the spooler transaction continues it.
  * The map is bounded, and a mail restored from the spool after a restart simply has no link.
  */
-final class LuceeMailContext {
+public final class LuceeMailContext {
 
     private static final int MAX_PENDING = 1000;
 
-    static final Map<String, Map<String, String>> SUBMISSIONS = Collections.synchronizedMap(
+    public static final Map<String, Map<String, String>> SUBMISSIONS = Collections.synchronizedMap(
         new LinkedHashMap<String, Map<String, String>>(64, 0.75f, false) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<String, Map<String, String>> eldest) {
@@ -29,7 +29,7 @@ final class LuceeMailContext {
      * {@code SpoolerTask#getId()}, assigned by the spooler when the task is added.
      */
     @Nullable
-    static String taskId(@Nullable Object task) {
+    public static String taskId(@Nullable Object task) {
         try {
             Object id = task != null ? task.getClass().getMethod("getId").invoke(task) : null;
             return id instanceof String ? (String) id : null;
@@ -40,7 +40,7 @@ final class LuceeMailContext {
         }
     }
 
-    static boolean isMailTask(@Nullable Object task) {
+    public static boolean isMailTask(@Nullable Object task) {
         return task != null && task.getClass().getName().endsWith(".MailSpoolerTask");
     }
 
@@ -50,7 +50,7 @@ final class LuceeMailContext {
      * The credentials are never read. {@code null} when it can't be told.
      */
     @Nullable
-    static Object[] destination(@Nullable Object client, @Nullable Object servers) {
+    public static Object[] destination(@Nullable Object client, @Nullable Object servers) {
         try {
             Object hosts = client != null ? field(client, "host") : null;
             if (hosts instanceof String[] && ((String[]) hosts).length > 0) {

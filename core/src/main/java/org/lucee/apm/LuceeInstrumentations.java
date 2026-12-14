@@ -27,6 +27,7 @@ public final class LuceeInstrumentations {
             new LuceeExtensionImageTagInstrumentation(),
             new LuceeHttpEngineInstrumentation(),
             new LuceeHttpInstrumentation(),
+            new LuceeHttpThreadInstrumentation(),
             new LuceeInternalRequestInstrumentation(),
             new LuceeJavaObjectInstrumentation(),
             new LuceeLockInstrumentation(),

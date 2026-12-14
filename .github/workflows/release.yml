@@ -26,5 +26,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" elastic/target/*-plugin.jar \
+          gh release create "$GITHUB_REF_NAME" elastic/target/*-plugin.jar otel/target/*-extension.jar \
             --title "$GITHUB_REF_NAME" --generate-notes

@@ -35,6 +35,11 @@ jobs:
           name: plugin-jar
           path: elastic/target/*-plugin.jar
           if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension-jar
+          path: otel/target/*-extension.jar
+          if-no-files-found: error
 
   # The matchers and the advices against the real jar of each Lucee line
   matchers:
@@ -101,3 +106,36 @@ jobs:
           path: |
             elastic/target/failsafe-reports
             elastic/target/surefire-reports
+
+  # The OpenTelemetry Java agent and the extension, same pages, same images
+  integration-otel:
+    name: OpenTelemetry, Lucee ${{ matrix.lucee }}
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lucee: ['53', '54', '60', '61', '62', '70', '71', '80']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          # keyed by the poms and this file. Only this job saves it: a matrix job that Maven Central refused would
+          # save a partial one under the same key, and it would stay there for good
+          cache-read-only: true
+          cache-dependency-path: |
+            **/pom.xml
+            .github/workflows/ci.yml
+      - name: Verify
+        run: .github/scripts/mvnw-retry.sh -B verify -pl otel -am -Dit.test='Lucee${{ matrix.lucee }}OtelIT'
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-otel-${{ matrix.lucee }}-reports
+          path: |
+            otel/target/failsafe-reports
+            otel/target/surefire-reports

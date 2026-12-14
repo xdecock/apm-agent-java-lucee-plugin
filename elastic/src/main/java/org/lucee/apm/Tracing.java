@@ -213,4 +213,25 @@ public final class Tracing {
             }
         };
     }
+
+    /**
+     * For a call that runs on a thread that the instrumented code started, when nothing is active there: makes the
+     * trace of the thread that started it the active one, so that what the agent instruments in that call is part of
+     * it. {@code null} when there is nothing to continue, or the agent has no need of it.
+     */
+    @Nullable
+    public static Object adopt() {
+        // the Elastic agent doesn't instrument that call: the headers of the tag carry the trace
+        return null;
+    }
+
+    /** Whether the handle comes from {@link #adopt}: it is released, not ended. */
+    public static boolean isAdopted(Object handle) {
+        return false;
+    }
+
+    /** Ends what {@link #adopt} started. */
+    public static void release(Object handle) {
+        // nothing was adopted
+    }
 }
