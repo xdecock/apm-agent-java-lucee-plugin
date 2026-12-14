@@ -46,6 +46,14 @@ Built and tested against the agent 2.34.0 (the extension API is `alpha` and chan
 upgrade). The agent instruments the Apache HttpClient that `cfhttp` uses: the call makes a client span of its own, under the one of
 the plugin, which is where the trace goes on to the server.
 
+## Software bill of materials
+
+Each jar of a release comes with its SBOM ([CycloneDX](https://cyclonedx.org) 1.6, JSON) next to it:
+`lucee-apm-elastic-<version>-plugin.cdx.json` and `lucee-apm-otel-<version>-extension.cdx.json`. They list what is *in* the
+jar (the modules of this project, and for the Elastic plugin the `apm-agent-api` that the shade plugin puts in it), not what
+the agent or Lucee provide, nor the test dependencies. The build writes them to `target/`, and the CI (and the release)
+checks that each one lists exactly the artifacts the jar contains (`.github/scripts/check-sbom.sh`).
+
 ## Agent versions
 
 Built and tested against the Elastic APM Java agent 1.57.2. It only uses the plugin SDK and the public API (`co.elastic.apm.api`),

@@ -31,6 +31,7 @@
         <otel.agent.version>2.34.0</otel.agent.version>
         <otel.extension-api.version>2.34.0-alpha</otel.extension-api.version>
         <otel.api.version>1.69.0</otel.api.version>
+        <cyclonedx.version>2.9.3</cyclonedx.version>
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
     </properties>
@@ -88,6 +89,26 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-dependency-plugin</artifactId>
                     <version>3.11.0</version>
+                </plugin>
+                <!--
+                  The software bill of materials of what a final jar contains (CycloneDX, JSON): the compile and runtime
+                  dependencies of the module, which is what the shade plugin puts in the jar. Not what is provided by the
+                  agent or Lucee, nor the tests. A module that produces a jar sets its outputName.
+                -->
+                <plugin>
+                    <groupId>org.cyclonedx</groupId>
+                    <artifactId>cyclonedx-maven-plugin</artifactId>
+                    <version>${cyclonedx.version}</version>
+                    <configuration>
+                        <projectType>library</projectType>
+                        <schemaVersion>1.6</schemaVersion>
+                        <outputFormat>json</outputFormat>
+                        <includeCompileScope>true</includeCompileScope>
+                        <includeRuntimeScope>true</includeRuntimeScope>
+                        <includeProvidedScope>false</includeProvidedScope>
+                        <includeSystemScope>false</includeSystemScope>
+                        <includeTestScope>false</includeTestScope>
+                    </configuration>
                 </plugin>
                 <!--
                   The code style. Not part of the build: ./mvnw spotless:check tells what is not formatted, ./mvnw spotless:apply

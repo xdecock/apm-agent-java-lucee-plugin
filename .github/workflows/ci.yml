@@ -52,15 +52,22 @@ jobs:
             .github/workflows/ci.yml
       - name: Package
         run: .github/scripts/mvnw-retry.sh -B -DskipTests -DskipITs package
+      - name: Check the SBOMs
+        # each final jar has a software bill of materials, which lists what is in the jar
+        run: .github/scripts/check-sbom.sh elastic/target/*-plugin.jar otel/target/*-extension.jar
       - uses: actions/upload-artifact@v7
         with:
           name: plugin-jar
-          path: elastic/target/*-plugin.jar
+          path: |
+            elastic/target/*-plugin.jar
+            elastic/target/*-plugin.cdx.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: extension-jar
-          path: otel/target/*-extension.jar
+          path: |
+            otel/target/*-extension.jar
+            otel/target/*-extension.cdx.json
           if-no-files-found: error
 
   # The matchers and the advices against the real jar of each Lucee line
