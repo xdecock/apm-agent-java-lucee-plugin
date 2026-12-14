@@ -1,41 +1,93 @@
 # Elastic APM Java agent plugin for Lucee
 
-External plugin of the [Elastic APM Java agent](https://github.com/elastic/apm-agent-java) for the
-[Lucee](https://www.lucee.org) CFML server (5.3 to 8.0). It lives outside of the agent: the agent loads it from the
-[`plugins_dir`](https://www.elastic.co/docs/reference/apm/agent/java/config-core#config-plugins-dir).
+External plugin of the [Elastic APM Java agent](https://github.com/elastic/apm-agent-java) for the [Lucee](https://www.lucee.org)
+CFML server, from 5.3 to 8.0. One jar for all the versions. Lucee 7.1 and later ship the mail and a few other features as
+extensions, and the instrumentations match both the core classes and the extension ones.
+
+It started as a proposal for the agent ([elastic/apm-agent-java#4648](https://github.com/elastic/apm-agent-java/pull/4648)),
+which the agent team prefers to see as an external plugin.
+
+## Install
+
+Build it (`./mvnw package`, the jar is `target/apm-agent-java-lucee-plugin-<version>-plugin.jar`), put it in a directory of its
+own and tell the agent where to find it:
 
 ```
--javaagent:/agent/elastic-apm-agent.jar -Delastic.apm.plugins_dir=/agent/plugins
+-javaagent:/agent/elastic-apm-agent.jar
+-Delastic.apm.plugins_dir=/agent/plugins
 ```
 
-## Status
+or `ELASTIC_APM_PLUGINS_DIR=/agent/plugins`. With the Lucee docker images the options go in `LUCEE_JAVA_OPTS`.
 
-Port of the instrumentations proposed in [elastic/apm-agent-java#4648](https://github.com/elastic/apm-agent-java/pull/4648),
-which the agent team prefers to see as a plugin. Only `cflock` is ported so far, to prove the route end to end.
+The plugin uses the public API of the agent (`co.elastic.apm.api`), which the agent only serves when the `public-api`
+instrumentation is enabled (it is by default): do not disable it.
 
-## Which API
+## What is reported
 
-The plugin may not use the internal classes of the agent (`co.elastic.apm.agent.tracer.*`, `GlobalTracer`...), they change
-between releases. Two public ways to create spans exist:
-
-| | OpenTelemetry API (what the plugin example uses) | Public API of the agent (`co.elastic.apm.api`) |
+| What | Reported as | Group |
 |---|---|---|
-| span type, subtype, action | inferred by the bridge from attributes (`db.system`, `http.url`...), otherwise `app/internal` or `unknown`; no action | set explicitly |
-| transaction type | `request`, `messaging` or `unknown` | set explicitly (`scheduled`, ...) |
-| exit span | `SpanKind.CLIENT` | `startExitSpan(type, subtype, action)` |
-| remote parent | W3C context | `startTransactionWithRemoteParent` |
-| framework name | `OpenTelemetry` | `setFrameworkName` |
+| Incoming request | transaction (through the servlet plugin of the agent) | |
+| `internalRequest()` / `_internalRequest()` | span, and a transaction of the same trace for the request | `internal-request` |
+| `cfhttp`, HTTP file access | `external/http` exit span, trace headers propagated | `http-client`, `lucee-cfhttp` |
+| `cfexecute` | `process` span (action `execute`) named after the program, arguments are not reported | `execute` |
+| `cflock` | `lock-exclusive` / `lock-shared` span, the time spent waiting for the lock (it ends once the lock is acquired) | `lock` |
+| `cfmail` | `app/mailer` submission span in the request, then one `scheduled` transaction per delivery attempt of the spooler (same trace), with an `app/mailer` span for the SMTP send. Recipients, subject and body are never reported | `mail` |
+| Spreadsheet writes | `app/internal` span, action `spreadsheet-write` | `spreadsheet` |
+| Uncaught errors | error, reported once, at `ApplicationListener.onError` | `error` |
+| Datasource transactions and connection acquisition | span | `transaction`, `get-connection` |
+| Application listener hooks | `app/handler` span | `application` |
+| Template compilation | span | `compilation` |
+| Resources (file system, S3, ...) | `app/resource` span | `resource` |
+| `createObject()`, Java method calls | span | `createobject`, `java-call` |
+| `duplicate()` | span | `duplicate` |
+| Image tag | span | `image` |
 
-The public API keeps everything the Lucee instrumentations report today, so that is what this plugin uses. The OpenTelemetry
-API would flatten the spans of the plugin to `app/internal` and lose their actions.
+Errors that are expected are not reported: `cfabort`, `cflocation` and `cfcontent` (`lucee.runtime.exp.Abort`), and the missing files of
+`cfclasses`. The agent's `ignore_exceptions` applies. Queries are left to the JDBC plugin of the agent, and templates and components
+are not reported as spans of their own.
+
+### Turning instrumentations off
+
+All the groups belong to the `lucee` group too, so `disable_instrumentations=lucee` turns the plugin off, and
+`disable_instrumentations=resource,java-call,createobject,duplicate` turns off the ones that create the most spans. A transaction keeps
+`transaction_max_spans` spans (500 by default): on pages that loop over files, Java objects or structs these can push out the spans
+that tell more, like `cfhttp`, `cflock` or `cfmail`.
+
+### What the public API can not do
+
+The plugin only uses the public API of the agent, which keeps it working across agent releases. It has a few limits compared to code
+inside the agent:
+
+- the `cfhttp` span has no `http.url` and no status code in its context. The status code sets the outcome (4xx and 5xx are failures);
+- `resource` spans can't be discarded by the plugin when they are very short. Set
+  [`span_min_duration`](https://www.elastic.co/docs/reference/apm/agent/java/config-core#config-span-min-duration) (for example
+  `0.5ms`) to let the agent do it;
+- the transactions the plugin starts (mail deliveries, `internalRequest`) are named and typed by the plugin, with the framework name
+  `Lucee`.
 
 ## Build and test
 
 ```
-mvn verify                      # needs docker: the plugin runs in the official lucee/lucee images
-mvn verify -Dit.test='Lucee71IT#lock*'
-mvn verify -Delastic.agent.version=1.57.2
+./mvnw package                  # the plugin jar
+./mvnw verify                   # also runs the integration tests, which need docker
+./mvnw verify -Dit.test='Lucee71IT'
+./mvnw verify -Delastic.agent.version=1.57.2
+./mvnw test -Plucee-6.2         # the matcher test, against the jar of another Lucee line
+./run-version-matrix.sh         # ... and against all of them
 ```
 
-The integration tests start the agent and the plugin in a Lucee container, with a mock APM server and a mail catcher, one test
-class per Lucee line.
+- `src/test/java/org/lucee/apm/Lucee*IT`: the agent and the plugin run in the official `lucee/lucee` docker images, one test class per
+  Lucee line (5.3, 5.4, 6.0, 6.1, 6.2, 7.0, 7.1, 8.0). A WireMock container plays the APM server, Mailpit receives the mails, and every
+  event the agent reports is validated against the intake schemas of the APM server.
+- `LuceeVersionMatrixTest` loads the real Lucee jar of a line and asserts that every instrumentation matches a method of it, so that a
+  Lucee change that breaks a matcher is found by the tests and not in production. Lucee 8 needs a Java 21 JVM.
+
+## Notes
+
+- A matcher names the exact Lucee classes and signatures, never a broad hierarchy, so unsupported versions are not instrumented by accident.
+- `cfmail`: Lucee persists the queued mail and the spooler reads back a copy, so the object that was queued is not the one that is sent.
+  The trace context is therefore kept by the id of the spooler task, and the delivery transaction continues from it.
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).
