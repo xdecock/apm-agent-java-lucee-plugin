@@ -129,6 +129,22 @@
                 </executions>
             </plugin>
             <plugin>
+                <!-- the software bill of materials of the jar this module ships: target/${project.artifactId}-${project.version}-extension.cdx.json -->
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+                <configuration>
+                    <outputName>${project.artifactId}-${project.version}-extension.cdx</outputName>
+                </configuration>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>makeBom</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <!-- the agent the integration tests run -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>
