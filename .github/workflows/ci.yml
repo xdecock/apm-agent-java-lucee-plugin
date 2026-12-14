@@ -23,17 +23,25 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+          # keyed by the poms and this file. The jobs of the matrix fetch more than the build does (the Lucee of their
+          # line, the test providers): a cache saved by one of them is partial, and it stays under its key. The downloads
+          # come from a mirror, see .github/maven-settings.xml
+          cache-dependency-path: |
+            **/pom.xml
+            .github/workflows/ci.yml
       - name: Package
-        run: ./mvnw -B -DskipTests -DskipITs package
+        run: .github/scripts/mvnw-retry.sh -B -DskipTests -DskipITs package
       - uses: actions/upload-artifact@v7
         with:
           name: plugin-jar
-          path: target/*-plugin.jar
+          path: elastic/target/*-plugin.jar
           if-no-files-found: error
 
   # The matchers and the advices against the real jar of each Lucee line
   matchers:
     name: Matchers, Lucee ${{ matrix.lucee }}
+    # after the build, so that a build that is broken stops here and not in sixteen jobs
+    needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -46,18 +54,25 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+          # keyed by the poms and this file. The jobs of the matrix fetch more than the build does (the Lucee of their
+          # line, the test providers): a cache saved by one of them is partial, and it stays under its key. The downloads
+          # come from a mirror, see .github/maven-settings.xml
+          cache-dependency-path: |
+            **/pom.xml
+            .github/workflows/ci.yml
       - name: Test
-        run: ./mvnw -B test -Plucee-${{ matrix.lucee }}
+        run: .github/scripts/mvnw-retry.sh -B test -pl core -am -Plucee-${{ matrix.lucee }}
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: matchers-${{ matrix.lucee }}-reports
-          path: target/surefire-reports
+          path: core/target/surefire-reports
 
   # The agent and the plugin in the official Lucee docker images, one test class per line
   integration:
     name: Integration, Lucee ${{ matrix.lucee }}
+    needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -70,13 +85,19 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+          # keyed by the poms and this file. The jobs of the matrix fetch more than the build does (the Lucee of their
+          # line, the test providers): a cache saved by one of them is partial, and it stays under its key. The downloads
+          # come from a mirror, see .github/maven-settings.xml
+          cache-dependency-path: |
+            **/pom.xml
+            .github/workflows/ci.yml
       - name: Verify
-        run: ./mvnw -B verify -Dit.test='Lucee${{ matrix.lucee }}IT'
+        run: .github/scripts/mvnw-retry.sh -B verify -pl elastic -am -Dit.test='Lucee${{ matrix.lucee }}IT'
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: integration-${{ matrix.lucee }}-reports
           path: |
-            target/failsafe-reports
-            target/surefire-reports
+            elastic/target/failsafe-reports
+            elastic/target/surefire-reports

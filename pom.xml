@@ -4,13 +4,21 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>io.github.xdecock.apm</groupId>
-    <artifactId>apm-agent-java-lucee-plugin</artifactId>
+    <artifactId>lucee-apm</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <name>Elastic APM Java agent plugin for Lucee</name>
+    <packaging>pom</packaging>
+    <name>APM instrumentation for Lucee</name>
     <description>
-        External plugin of the Elastic APM Java agent that instruments the Lucee CFML server (5.3 to 8.0).
-        Built on public APIs only: the plugin SDK (ElasticApmInstrumentation) and the public API of the agent (co.elastic.apm.api).
+        Instrumentation of the Lucee CFML server (5.3 to 8.0) for APM agents: one code base of what is Lucee,
+        packaged for the Elastic APM Java agent (external plugin) and for the OpenTelemetry Java agent (extension).
+        Built on public APIs only.
     </description>
+
+    <modules>
+        <module>tracing-api</module>
+        <module>core</module>
+        <module>elastic</module>
+    </modules>
 
     <properties>
         <maven.compiler.source>8</maven.compiler.source>
@@ -18,67 +26,15 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <elastic.agent.version>1.57.2</elastic.agent.version>
         <testcontainers.version>1.21.4</testcontainers.version>
-        <!-- Lucee release the matchers are verified against, see the lucee-X.Y profiles -->
-        <lucee.test.version>7.1.1.17</lucee.test.version>
+        <byte-buddy.version>1.17.5</byte-buddy.version>
     </properties>
 
     <dependencies>
-        <dependency>
-            <groupId>co.elastic.apm</groupId>
-            <artifactId>apm-agent-plugin-sdk</artifactId>
-            <version>${elastic.agent.version}</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <!-- the public API of the agent: types, subtypes, actions and transaction types are set explicitly -->
-            <groupId>co.elastic.apm</groupId>
-            <artifactId>apm-agent-api</artifactId>
-            <version>${elastic.agent.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.lucee</groupId>
-            <artifactId>lucee</artifactId>
-            <!-- loader API only, which is stable across all supported versions -->
-            <version>5.3.5.92</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.httpcomponents</groupId>
-            <artifactId>httpclient</artifactId>
-            <version>4.5.12</version>
-            <scope>provided</scope>
-        </dependency>
         <dependency>
             <groupId>com.google.code.findbugs</groupId>
             <artifactId>jsr305</artifactId>
             <version>3.0.2</version>
             <scope>provided</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.apache.httpcomponents</groupId>
-            <artifactId>httpmime</artifactId>
-            <version>4.5.14</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.poi</groupId>
-            <artifactId>poi-ooxml</artifactId>
-            <version>4.1.0</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.commons</groupId>
-            <artifactId>commons-email</artifactId>
-            <version>1.5</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.sun.mail</groupId>
-            <artifactId>javax.mail</artifactId>
-            <version>1.6.2</version>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -87,206 +43,53 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <!-- the intake schemas of the APM server, to check what the agent reports -->
-            <groupId>com.networknt</groupId>
-            <artifactId>json-schema-validator</artifactId>
-            <version>2.0.8</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.awaitility</groupId>
-            <artifactId>awaitility</artifactId>
-            <version>4.2.1</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
             <groupId>org.assertj</groupId>
             <artifactId>assertj-core</artifactId>
             <version>3.27.7</version>
             <scope>test</scope>
         </dependency>
-        <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>testcontainers</artifactId>
-            <version>${testcontainers.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.wiremock</groupId>
-            <artifactId>wiremock-standalone</artifactId>
-            <version>3.13.0</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-            <version>2.17.2</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-simple</artifactId>
-            <version>2.0.13</version>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.11.0</version>
+                    <configuration>
+                        <!-- the instrumentations run in applications from Java 8, the tests need a newer one -->
+                        <release>8</release>
+                        <testRelease>11</testRelease>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.7.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <version>3.7.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-shade-plugin</artifactId>
+                    <version>3.6.2</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>3.11.0</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.11.0</version>
-                <configuration>
-                    <!-- the plugin runs in applications from Java 8, the tests need a newer one -->
-                    <release>8</release>
-                    <testRelease>11</testRelease>
-                </configuration>
-            </plugin>
-            <plugin>
-                <!-- the agent loads one jar per plugin: the plugin with the OpenTelemetry API it uses -->
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-shade-plugin</artifactId>
-                <version>3.6.2</version>
-                <executions>
-                    <execution>
-                        <phase>package</phase>
-                        <goals><goal>shade</goal></goals>
-                        <configuration>
-                            <shadedArtifactAttached>true</shadedArtifactAttached>
-                            <shadedClassifierName>plugin</shadedClassifierName>
-                            <createDependencyReducedPom>false</createDependencyReducedPom>
-                            <transformers>
-                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
-                            </transformers>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-            <plugin>
-                <!-- the agent the integration tests run -->
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-dependency-plugin</artifactId>
-                <version>3.11.0</version>
-                <executions>
-                    <execution>
-                        <id>fetch-lucee-under-test</id>
-                        <phase>generate-test-resources</phase>
-                        <goals><goal>copy</goal></goals>
-                        <configuration>
-                            <artifactItems>
-                                <artifactItem>
-                                    <groupId>org.lucee</groupId>
-                                    <artifactId>lucee</artifactId>
-                                    <version>${lucee.test.version}</version>
-                                    <type>jar</type>
-                                    <outputDirectory>${project.build.directory}/lucee-under-test</outputDirectory>
-                                    <!-- one file per version: copy skips existing files -->
-                                    <destFileName>lucee-${lucee.test.version}.jar</destFileName>
-                                </artifactItem>
-                            </artifactItems>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>copy-agent</id>
-                        <phase>pre-integration-test</phase>
-                        <goals><goal>copy</goal></goals>
-                        <configuration>
-                            <artifactItems>
-                                <artifactItem>
-                                    <groupId>co.elastic.apm</groupId>
-                                    <artifactId>elastic-apm-agent</artifactId>
-                                    <version>${elastic.agent.version}</version>
-                                    <destFileName>elastic-apm-agent.jar</destFileName>
-                                </artifactItem>
-                            </artifactItems>
-                            <outputDirectory>${project.build.directory}/agent</outputDirectory>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.7.0</version>
-                <configuration>
-                    <!-- the Lucee jar bundles Felix, which installs global URL handlers: the tests load Lucee in an
-                         isolated class loader built from -Dlucee.jar instead -->
-                    <classpathDependencyExcludes>
-                        <classpathDependencyExclude>org.lucee:lucee</classpathDependencyExclude>
-                    </classpathDependencyExcludes>
-                    <systemPropertyVariables>
-                        <lucee.jar>${project.build.directory}/lucee-under-test/lucee-${lucee.test.version}.jar</lucee.jar>
-                        <lucee.version>${lucee.test.version}</lucee.version>
-                    </systemPropertyVariables>
-                </configuration>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-failsafe-plugin</artifactId>
-                <version>3.7.0</version>
-                <configuration>
-                    <systemPropertyVariables>
-                        <agent.jar>${project.build.directory}/agent/elastic-apm-agent.jar</agent.jar>
-                        <plugin.jar>${project.build.directory}/${project.build.finalName}-plugin.jar</plugin.jar>
-                    </systemPropertyVariables>
-                </configuration>
-                <executions>
-                    <execution>
-                        <goals><goal>integration-test</goal><goal>verify</goal></goals>
-                    </execution>
-                </executions>
             </plugin>
         </plugins>
     </build>
-    <!-- Run the matcher verification against any supported Lucee line: mvn test -Plucee-6.2 -->
-    <profiles>
-        <profile><id>lucee-5.3</id><properties><lucee.test.version>5.3.12.1</lucee.test.version></properties></profile>
-        <profile><id>lucee-5.4</id><properties><lucee.test.version>5.4.8.2</lucee.test.version></properties></profile>
-        <profile><id>lucee-6.0</id><properties><lucee.test.version>6.0.4.10</lucee.test.version></properties></profile>
-        <profile><id>lucee-6.1</id><properties><lucee.test.version>6.1.2.47</lucee.test.version></properties></profile>
-        <profile><id>lucee-6.2</id><properties><lucee.test.version>6.2.9.4</lucee.test.version></properties></profile>
-        <profile>
-            <id>lucee-7.0</id>
-            <properties><lucee.test.version>7.0.6.10</lucee.test.version></properties>
-            <dependencies>
-                <dependency><groupId>com.sun.mail</groupId><artifactId>jakarta.mail</artifactId><version>2.0.2</version><scope>test</scope></dependency>
-                <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
-                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.0.0</version><scope>test</scope></dependency>
-                <dependency><groupId>jakarta.servlet.jsp</groupId><artifactId>jakarta.servlet.jsp-api</artifactId><version>3.1.1</version><scope>test</scope></dependency>
-                <!-- not bundled in the Lucee 7+ core anymore -->
-                <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
-            </dependencies>
-        </profile>
-        <profile>
-            <id>lucee-7.1</id>
-            <!-- the default, the latest GA release: it runs on Java 17, and a plain build verifies it. Selecting any other profile replaces it -->
-            <activation><activeByDefault>true</activeByDefault></activation>
-            <properties><lucee.test.version>7.1.1.17</lucee.test.version></properties>
-            <dependencies>
-                <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
-                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.0.0</version><scope>test</scope></dependency>
-                <dependency><groupId>jakarta.servlet.jsp</groupId><artifactId>jakarta.servlet.jsp-api</artifactId><version>3.1.1</version><scope>test</scope></dependency>
-                <!-- not bundled in the Lucee 7+ core anymore -->
-                <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
-                <!-- IOUtil of Lucee 7.1+ initialises Tika -->
-                <dependency><groupId>org.apache.tika</groupId><artifactId>tika-core</artifactId><version>3.0.0</version><scope>test</scope></dependency>
-            </dependencies>
-        </profile>
-        <profile>
-            <id>lucee-8.0</id>
-            <properties><lucee.test.version>8.0.0.310</lucee.test.version></properties>
-            <dependencies>
-                <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
-                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.0.0</version><scope>test</scope></dependency>
-                <dependency><groupId>jakarta.servlet.jsp</groupId><artifactId>jakarta.servlet.jsp-api</artifactId><version>3.1.1</version><scope>test</scope></dependency>
-                <!-- not bundled in the Lucee 7+ core anymore -->
-                <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
-                <!-- IOUtil of Lucee 7.1+ initialises Tika -->
-                <dependency><groupId>org.apache.tika</groupId><artifactId>tika-core</artifactId><version>3.0.0</version><scope>test</scope></dependency>
-                <dependency><groupId>oro</groupId><artifactId>oro</artifactId><version>2.0.8</version><scope>test</scope></dependency>
-            </dependencies>
-        </profile>
-    </profiles>
-
 </project>

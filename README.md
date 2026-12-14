@@ -9,7 +9,7 @@ which the agent team prefers to see as an external plugin.
 
 ## Install
 
-Build it (`./mvnw package`, the jar is `target/apm-agent-java-lucee-plugin-<version>-plugin.jar`), put it in a directory of its
+Build it (`./mvnw package`, the jar is `elastic/target/lucee-apm-elastic-<version>-plugin.jar`), put it in a directory of its
 own and tell the agent where to find it:
 
 ```
@@ -72,22 +72,36 @@ inside the agent:
 - the transactions the plugin starts (mail deliveries, `internalRequest`) are named and typed by the plugin, with the framework name
   `Lucee`.
 
+## Layout
+
+One code base of what is Lucee, one thin module per agent:
+
+| Module | What |
+|:-------|:-----|
+| `tracing-api` | `HeaderSetter` and the signatures of `Tracing`, the facade the instrumentations are written against. Only `HeaderSetter` is shipped |
+| `core` | The 22 instrumentations: matchers and advices, the error rules. They only know `Tracing`, never an agent |
+| `elastic` | The plugin of the Elastic agent: its `Tracing` (public API `co.elastic.apm.api`), one adapter per instrumentation, the integration tests |
+
+The advices can be copied into the instrumented class by an agent that inlines them, so they only refer to the JDK, Lucee and a short list
+of helpers (`AdviceContractTest`). A module that supports another agent supplies its own `Tracing` with the same methods
+(`ElasticModuleTest` checks it).
+
 ## Build and test
 
 ```
-./mvnw package                  # the plugin jar
+./mvnw package                  # the plugin jar, elastic/target
 ./mvnw verify                   # also runs the integration tests, which need docker
-./mvnw verify -Dit.test='Lucee71IT'
+./mvnw verify -pl elastic -am -Dit.test='Lucee71IT'
 ./mvnw verify -Delastic.agent.version=1.57.2
-./mvnw test -Plucee-6.2         # the matcher test, against the jar of another Lucee line
+./mvnw test -pl core -am -Plucee-6.2   # the matcher test, against the jar of another Lucee line
 ./run-version-matrix.sh         # ... and against all of them
 ```
 
-- `src/test/java/org/lucee/apm/Lucee*IT`: the agent and the plugin run in the official `lucee/lucee` docker images, one test class per
+- `elastic/src/test/java/org/lucee/apm/Lucee*IT`: the agent and the plugin run in the official `lucee/lucee` docker images, one test class per
   Lucee line (5.3, 5.4, 6.0, 6.1, 6.2, 7.0, 7.1, 8.0). A WireMock container plays the APM server, Mailpit receives the mails, and every
-  event the agent reports is validated against the intake schemas of the APM server.
-- `LuceeVersionMatrixTest` loads the real Lucee jar of a line and asserts that every instrumentation matches a method of it, so that a
-  Lucee change that breaks a matcher is found by the tests and not in production. Lucee 8 needs a Java 21 JVM.
+  event the agent reports is validated against the intake schemas of the APM server. The pages Lucee serves are in `testing/webroot`.
+- `LuceeVersionMatrixTest` (core) loads the real Lucee jar of a line and asserts that every instrumentation matches a method of it, so that a
+  Lucee change that breaks a matcher is found by the tests and not in production.
 
 ## Notes
 

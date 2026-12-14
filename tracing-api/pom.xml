@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>io.github.xdecock.apm</groupId>
+        <artifactId>lucee-apm</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>lucee-apm-tracing-api</artifactId>
+    <name>Tracing the instrumentations are written against</name>
+    <description>The facade the instrumentations are compiled against: HeaderSetter, which is shipped, and the signatures of Tracing, which are not: each agent module has the real one.</description>
+</project>
