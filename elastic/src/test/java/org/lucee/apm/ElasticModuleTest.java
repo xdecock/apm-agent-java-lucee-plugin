@@ -1,0 +1,61 @@
+package org.lucee.apm;
+
+import co.elastic.apm.agent.sdk.ElasticApmInstrumentation;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.ServiceLoader;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ElasticModuleTest {
+
+    /** Every instrumentation of the core has its adapter, and none is registered twice. */
+    @Test
+    void everyInstrumentationIsRegisteredForTheAgent() {
+        List<String> adapted = new ArrayList<>();
+        for (ElasticApmInstrumentation i : ServiceLoader.load(ElasticApmInstrumentation.class)) {
+            if (i.getClass().getName().startsWith("org.lucee.apm.")) {
+                adapted.add(i.getAdviceClassName());
+            }
+        }
+        List<String> expected = LuceeInstrumentations.all().stream()
+            .map(LuceeInstrumentation::getAdviceClassName).collect(Collectors.toList());
+        assertThat(adapted).containsExactlyInAnyOrderElementsOf(expected);
+    }
+
+    /** The Tracing of this module has what the instrumentations were compiled against, with the same signatures. */
+    @Test
+    void tracingHasWhatTheInstrumentationsAreCompiledAgainst() throws Exception {
+        String stubJar = System.getProperty("tracing.api.jar");
+        assertThat(stubJar).as("tracing.api.jar").isNotNull();
+        try (URLClassLoader api = new URLClassLoader(new URL[]{new java.io.File(stubJar).toURI().toURL()}, null)) {
+            Set<String> expected = signatures(api.loadClass("org.lucee.apm.Tracing"));
+            Set<String> actual = signatures(Tracing.class);
+            assertThat(expected).isNotEmpty();
+            assertThat(actual).containsAll(expected);
+        }
+    }
+
+    private static Set<String> signatures(Class<?> type) {
+        Set<String> signatures = new TreeSet<>();
+        for (Method m : type.getDeclaredMethods()) {
+            if (Modifier.isPublic(m.getModifiers()) && Modifier.isStatic(m.getModifiers())) {
+                StringBuilder sb = new StringBuilder(m.getReturnType().getName()).append(' ').append(m.getName()).append('(');
+                for (Class<?> p : m.getParameterTypes()) {
+                    sb.append(p.getName()).append(',');
+                }
+                signatures.add(sb.append(')').toString());
+            }
+        }
+        return signatures;
+    }
+}

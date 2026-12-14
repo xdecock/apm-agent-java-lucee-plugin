@@ -28,7 +28,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: plugin-jar
-          path: target/*-plugin.jar
+          path: elastic/target/*-plugin.jar
           if-no-files-found: error
 
   # The matchers and the advices against the real jar of each Lucee line
@@ -47,13 +47,13 @@ jobs:
           java-version: 21
           cache: maven
       - name: Test
-        run: ./mvnw -B test -Plucee-${{ matrix.lucee }}
+        run: ./mvnw -B test -pl core -am -Plucee-${{ matrix.lucee }}
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: matchers-${{ matrix.lucee }}-reports
-          path: target/surefire-reports
+          path: core/target/surefire-reports
 
   # The agent and the plugin in the official Lucee docker images, one test class per line
   integration:
@@ -71,12 +71,12 @@ jobs:
           java-version: 21
           cache: maven
       - name: Verify
-        run: ./mvnw -B verify -Dit.test='Lucee${{ matrix.lucee }}IT'
+        run: ./mvnw -B verify -pl elastic -am -Dit.test='Lucee${{ matrix.lucee }}IT'
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: integration-${{ matrix.lucee }}-reports
           path: |
-            target/failsafe-reports
-            target/surefire-reports
+            elastic/target/failsafe-reports
+            elastic/target/surefire-reports

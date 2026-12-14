@@ -9,7 +9,7 @@ rc=0
 # Lucee 8 is compiled for Java 21: run the tests of that profile on a Java 21 JVM when there is one, they are skipped otherwise
 java21=$(ls -d /usr/lib/jvm/*21*/bin/java 2>/dev/null | head -1)
 for p in "${profiles[@]}"; do
-  if out=$(./mvnw -q -B test -P"$p" ${java21:+-Dtest_java_binary=$java21} 2>&1); then
+  if out=$(./mvnw -q -B test -pl core -am -P"$p" ${java21:+-Dtest_java_binary=$java21} 2>&1); then
     echo "PASS $p"
   else
     echo "FAIL $p"; echo "$out" | grep -E "matched no method|cannot be applied|Expecting|NoClassDef|ERROR\] +Tests|COMPILATION" | sort -u | head -8 | sed 's/^/     /'
