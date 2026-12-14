@@ -15,6 +15,12 @@ updates:
       - dependency-name: "org.apache.tika:tika-core"
       - dependency-name: "commons-io:commons-io"
       - dependency-name: "com.sun.mail:jakarta.mail"
+      - dependency-name: "com.sun.mail:javax.mail"
+      - dependency-name: "jakarta.el:jakarta.el-api"
+      - dependency-name: "oro:oro"
+      # what Lucee bundles: the mail library of its tests (cfmail), and the HTTP client of cfhttp that the advices are compiled against
+      - dependency-name: "org.apache.commons:commons-email"
+      - dependency-name: "org.apache.httpcomponents:httpclient"
       # the loader API the plugin is compiled against, and what the tests of the lines need (poi: the version of Lucee 5)
       - dependency-name: "org.lucee:*"
       - dependency-name: "org.apache.poi:poi-ooxml"
