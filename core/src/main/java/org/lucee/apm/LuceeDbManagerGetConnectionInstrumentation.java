@@ -32,9 +32,9 @@ public class LuceeDbManagerGetConnectionInstrumentation extends LuceeInstrumenta
 
     @Override
     public String getAdviceClassName() {
-        return "org.lucee.apm.LuceeDbManagerGetConnectionInstrumentation$CfDBMBeginStringAdvice";
+        return "org.lucee.apm.LuceeDbManagerGetConnectionInstrumentation$CfGetConnectionAdvice";
     }
-    public static class CfDBMBeginStringAdvice {
+    public static class CfGetConnectionAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute() {
