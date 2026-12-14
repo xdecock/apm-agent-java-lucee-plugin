@@ -34,6 +34,9 @@ jobs:
   # The matchers and the advices against the real jar of each Lucee line
   matchers:
     name: Matchers, Lucee ${{ matrix.lucee }}
+    # after the build, which fills the cache of the Maven repository: sixteen jobs that all download the same things
+    # at once get rate limited by Maven Central
+    needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -58,6 +61,7 @@ jobs:
   # The agent and the plugin in the official Lucee docker images, one test class per line
   integration:
     name: Integration, Lucee ${{ matrix.lucee }}
+    needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
