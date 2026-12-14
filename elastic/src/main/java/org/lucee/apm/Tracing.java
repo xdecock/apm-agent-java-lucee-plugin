@@ -77,7 +77,7 @@ public final class Tracing {
         if (url != null) {
             port = url.getPort() > 0 ? url.getPort() : url.getDefaultPort();
         }
-        String name = method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " " + rawUrl : "");
+        String name = method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " (unparseable URL)" : "");
         Object state = startExit("external", "http", null, name);
         if (state != null && host != null && !host.isEmpty()) {
             setDestination(state, "http", host, port);

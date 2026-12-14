@@ -97,7 +97,7 @@ public final class Tracing {
             return null;
         }
         String host = url != null ? url.getHost() : null;
-        String name = method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " " + rawUrl : "");
+        String name = method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " (unparseable URL)" : "");
         Handle handle = (Handle) startSpan(SpanKind.CLIENT, "external", "http", null, name);
         if (handle != null) {
             handle = new Handle(handle.span, handle.scope, true, false);
