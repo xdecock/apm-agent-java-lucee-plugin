@@ -77,6 +77,16 @@
             <version>${testcontainers.version}</version>
             <scope>test</scope>
         </dependency>
+        <!--
+          What Testcontainers 2 asks for (it fails with a NoSuchMethodError in TarArchiveOutputStream, and with a missing
+          commons-lang3, otherwise): the commons-compress 1.18 of poi, which is nearer, would win over it.
+        -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-compress</artifactId>
+            <version>1.28.0</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.wiremock</groupId>
             <artifactId>wiremock-standalone</artifactId>
