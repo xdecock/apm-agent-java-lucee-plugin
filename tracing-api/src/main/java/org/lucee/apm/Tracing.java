@@ -69,4 +69,32 @@ public final class Tracing {
     public static Object startTransaction(String name, String type, @Nullable Map<String, String> parent) {
         throw new UnsupportedOperationException("the Tracing of an agent is needed");
     }
+
+    /**
+     * For a call that runs on a thread that the instrumented code started, when nothing is active there: makes the
+     * trace of the thread that started it the active one, so that what the agent instruments in that call is part of
+     * it. {@code null} when there is nothing to continue, or the agent has no need of it.
+     */
+    public static Object adopt() {
+        throw new UnsupportedOperationException("the Tracing of an agent is needed");
+    }
+
+
+    /** Ends what {@link #adopt} started. */
+    public static void release(Object handle) {
+        throw new UnsupportedOperationException("the Tracing of an agent is needed");
+    }
+
+    /**
+     * A number on what is being traced: the transaction (a label) or the span that is active (an attribute). Nothing
+     * happens when nothing is active.
+     */
+    public static void annotate(String key, long value) {
+        throw new UnsupportedOperationException("the Tracing of an agent is needed");
+    }
+
+    /** Same, for a text. */
+    public static void annotateText(String key, String value) {
+        throw new UnsupportedOperationException("the Tracing of an agent is needed");
+    }
 }

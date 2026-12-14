@@ -29,5 +29,5 @@ jobs:
         run: |
           # v1.0.0-rc1 and the like are pre-releases
           case "$GITHUB_REF_NAME" in *-*) prerelease=--prerelease ;; *) prerelease= ;; esac
-          gh release create "$GITHUB_REF_NAME" elastic/target/*-plugin.jar $prerelease \
+          gh release create "$GITHUB_REF_NAME" elastic/target/*-plugin.jar otel/target/*-extension.jar $prerelease \
             --title "$GITHUB_REF_NAME" --generate-notes

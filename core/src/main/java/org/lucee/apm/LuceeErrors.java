@@ -17,7 +17,7 @@ import java.lang.reflect.Method;
  * {@code try/catch} in the CFML code, and when it is not it is reported at the end of the request anyway.
  * </p>
  */
-final class LuceeErrors {
+public final class LuceeErrors {
 
     private static final String ABORT = "lucee.runtime.exp.Abort";
     private static final String REQUEST_TIMEOUT = "lucee.runtime.exp.RequestTimeoutException";
@@ -29,7 +29,7 @@ final class LuceeErrors {
      * Lucee wraps exceptions raised while calling an {@code Application.cfc} event, and boxes them when they have to cross
      * code that doesn't declare them. The wrapper's stack trace points at Lucee, the wrapped one at the CFML code.
      */
-    static Throwable unwrap(Throwable t) {
+    public static Throwable unwrap(Throwable t) {
         for (int i = 0; i < 5 && t != null; i++) {
             String name = t.getClass().getName();
             if (!name.endsWith("ModernAppListenerException") && !name.endsWith("PageExceptionBox")) {
@@ -54,7 +54,7 @@ final class LuceeErrors {
     /**
      * Same decision as {@code Abort.isSilentAbort}, without the dependency on a Lucee core class.
      */
-    static boolean isSilentAbort(@Nullable Throwable t) {
+    public static boolean isSilentAbort(@Nullable Throwable t) {
         t = unwrap(t);
         boolean abort = false;
         for (Class<?> c = t == null ? null : t.getClass(); c != null; c = c.getSuperclass()) {
@@ -71,14 +71,14 @@ final class LuceeErrors {
      * Exception to report for something thrown through one of our spans: nothing for control flow.
      */
     @Nullable
-    static Throwable reportable(@Nullable Throwable t) {
+    public static Throwable reportable(@Nullable Throwable t) {
         return t == null || isSilentAbort(t) ? null : unwrap(t);
     }
 
     /**
      * The span failed, the error itself is reported at the end of the request if nobody handles it.
      */
-    static void markFailed(Object span, @Nullable Throwable t) {
+    public static void markFailed(Object span, @Nullable Throwable t) {
         if (reportable(t) != null) {
             Tracing.setFailed(span);
         }
@@ -87,7 +87,7 @@ final class LuceeErrors {
     /**
      * Ends the span started by {@link Tracing#start}, for which the failure itself is not reported as an error.
      */
-    static void end(@Nullable Object state, @Nullable Throwable t) {
+    public static void end(@Nullable Object state, @Nullable Throwable t) {
         if (state == null) {
             return;
         }
@@ -102,14 +102,14 @@ final class LuceeErrors {
      * A file that is not there is an answer, not a failure: Lucee looks for the compiled class of a template before
      * compiling it, and checks that a file exists by opening it.
      */
-    static boolean isNotFound(@Nullable Throwable t) {
+    public static boolean isNotFound(@Nullable Throwable t) {
         return t instanceof java.io.FileNotFoundException || t instanceof java.nio.file.NoSuchFileException;
     }
 
     /**
      * Lucee's own files (compiled classes of the templates), not the application's.
      */
-    static boolean isInternalPath(@Nullable String path) {
+    public static boolean isInternalPath(@Nullable String path) {
         return path != null && (path.contains("/cfclasses/") || path.contains("\\cfclasses\\"));
     }
 }

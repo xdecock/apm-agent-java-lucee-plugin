@@ -77,7 +77,7 @@ public final class Tracing {
         if (url != null) {
             port = url.getPort() > 0 ? url.getPort() : url.getDefaultPort();
         }
-        String name = method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " " + rawUrl : "");
+        String name = method + (host != null && !host.isEmpty() ? " " + host : rawUrl != null ? " (unparseable URL)" : "");
         Object state = startExit("external", "http", null, name);
         if (state != null && host != null && !host.isEmpty()) {
             setDestination(state, "http", host, port);
@@ -212,5 +212,36 @@ public final class Tracing {
                 setter.set(headerName, headerValue);
             }
         };
+    }
+
+    /**
+     * For a call that runs on a thread that the instrumented code started, when nothing is active there: makes the
+     * trace of the thread that started it the active one, so that what the agent instruments in that call is part of
+     * it. {@code null} when there is nothing to continue, or the agent has no need of it.
+     */
+    @Nullable
+    public static Object adopt() {
+        // the Elastic agent doesn't instrument that call: the headers of the tag carry the trace
+        return null;
+    }
+
+
+    /** Ends what {@link #adopt} started. */
+    public static void release(Object handle) {
+        // nothing was adopted
+    }
+
+    /**
+     * A number on what is being traced: the transaction (a label) or the span that is active (an attribute). Nothing
+     * happens when nothing is active.
+     */
+    public static void annotate(String key, long value) {
+        // the labels of the agent have no '.' in their names
+        ElasticApm.currentTransaction().setLabel(key.replace('.', '_'), value);
+    }
+
+    /** Same, for a text. */
+    public static void annotateText(String key, String value) {
+        ElasticApm.currentTransaction().setLabel(key.replace('.', '_'), value);
     }
 }
