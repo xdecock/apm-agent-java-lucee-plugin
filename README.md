@@ -180,6 +180,9 @@ The `.editorconfig` sets the rest. It needs a JDK 17 or later, like the build.
 ./mvnw spotless:apply    # formats it
 ```
 
+The CI fails on code that is not formatted (the "Code style" check), and so does `./mvnw verify`
+(`-Dspotless.check.skip=true` skips it while experimenting).
+
 `git blame --ignore-revs-file .git-blame-ignore-revs` skips the commits that only format (`git config blame.ignoreRevsFile
 .git-blame-ignore-revs` makes it the default).
 
