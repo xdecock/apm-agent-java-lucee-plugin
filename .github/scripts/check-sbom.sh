@@ -13,11 +13,19 @@ for jar in "$@"; do
   sbom="${jar%.jar}.cdx.json"
   if [ ! -f "$jar" ]; then echo "::error::$jar does not exist"; status=1; continue; fi
   if [ ! -f "$sbom" ]; then echo "::error::no SBOM for $jar (expected $sbom)"; status=1; continue; fi
-  if [ "$(jq -r '.bomFormat' "$sbom")" != "CycloneDX" ]; then echo "::error::$sbom is not a CycloneDX document"; status=1; continue; fi
+  # a document that is not JSON, or has no main component, is reported for this jar and the next one is still checked
+  if ! jq -e '.bomFormat == "CycloneDX" and (.metadata.component.group | type == "string") and (.metadata.component.name | type == "string")' \
+      "$sbom" > /dev/null 2>&1; then
+    echo "::error::$sbom is not a CycloneDX document with a main component (group and name)"; status=1; continue
+  fi
 
-  in_jar=$(unzip -Z1 "$jar" 'META-INF/maven/*/*/pom.properties' \
-    | sed -E 's#META-INF/maven/([^/]+)/([^/]+)/pom.properties#\1:\2#' | sort -u)
-  in_sbom=$( { jq -r '.metadata.component | "\(.group):\(.name)"' "$sbom"; jq -r '.components[]? | "\(.group):\(.name)"' "$sbom"; } | sort -u)
+  # unzip fails on a jar that cannot be read and finds nothing in one without the shaded artifacts
+  in_jar=$(unzip -Z1 "$jar" 'META-INF/maven/*/*/pom.properties' 2> /dev/null \
+    | sed -E 's#META-INF/maven/([^/]+)/([^/]+)/pom.properties#\1:\2#' | sort -u) || true
+  if [ -z "$in_jar" ]; then
+    echo "::error::$jar cannot be read, or has no META-INF/maven/*/*/pom.properties"; status=1; continue
+  fi
+  in_sbom=$( { jq -r '.metadata.component | "\(.group):\(.name)"' "$sbom"; jq -r '.components[]? | "\(.group):\(.name)"' "$sbom"; } | sort -u) || true
 
   if [ "$in_jar" != "$in_sbom" ]; then
     echo "::error::the SBOM of $(basename "$jar") does not match what is in the jar"
