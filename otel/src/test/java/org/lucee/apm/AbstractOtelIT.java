@@ -249,6 +249,33 @@ abstract class AbstractOtelIT {
     }
 
     @Test
+    void transactionIsBegunCommittedAndEndedWithoutADatasource() throws Exception {
+        Run run = run("/transaction.cfm");
+        assertThat(run.body).as(run.toString()).contains("transaction done");
+        assertThat(run.withAction("begin")).as(run.toString()).hasSize(1);
+        assertThat(run.withAction("commit")).as(run.toString()).isNotEmpty();
+        assertThat(run.withAction("end")).as(run.toString()).hasSize(1);
+    }
+
+    @Test
+    void cfimageIsASpanOfItsAction() throws Exception {
+        Run run = run("/image.cfm");
+        assertThat(run.body).as(run.toString()).contains("image done");
+        List<OtelSpans.Span> images = run.withAction("image:convert");
+        assertThat(images).as(run.toString()).hasSize(1);
+        assertThat(images.get(0).name()).startsWith("cfImage convert on ");
+    }
+
+    @Test
+    void compilingATemplateIsASpan() throws Exception {
+        Run run = run("/compile.cfm");
+        List<OtelSpans.Span> compiles = run.withAction("compile").stream()
+                .filter(x -> x.name().startsWith("Compilation of /compiled-"))
+                .collect(java.util.stream.Collectors.toList());
+        assertThat(compiles).as(run.toString()).hasSize(1);
+    }
+
+    @Test
     void duplicateAndJavaCallsAreSpans() throws Exception {
         Run run = run("/java.cfm");
         assertThat(run.withAction("duplicate")).as(run.toString()).isNotEmpty();
