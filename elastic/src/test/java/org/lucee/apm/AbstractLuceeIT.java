@@ -306,6 +306,32 @@ abstract class AbstractLuceeIT {
     }
 
     @Test
+    void transactionIsBegunCommittedAndEndedWithoutADatasource() throws Exception {
+        Scenario scenario = run("/transaction.cfm");
+        assertThat(scenario.body).as(scenario.toString()).contains("transaction done");
+        assertThat(scenario.spansWithAction("begin")).as(scenario.toString()).hasSize(1);
+        assertThat(scenario.spansWithAction("commit")).as(scenario.toString()).isNotEmpty();
+        assertThat(scenario.spansWithAction("end")).as(scenario.toString()).hasSize(1);
+    }
+
+    @Test
+    void cfimageIsASpanOfItsAction() throws Exception {
+        Scenario scenario = run("/image.cfm");
+        assertThat(scenario.body).as(scenario.toString()).contains("image done");
+        List<JsonNode> images = scenario.spansWithAction("image:convert");
+        assertThat(images).as(scenario.toString()).hasSize(1);
+        assertThat(images.get(0).path("name").asText()).startsWith("cfImage convert on ");
+    }
+
+    @Test
+    void compilingATemplateIsASpan() throws Exception {
+        Scenario scenario = run("/compile.cfm");
+        List<JsonNode> compiles = scenario.spansNamed("Compilation of /compiled-");
+        assertThat(compiles).as(scenario.toString()).hasSize(1);
+        assertThat(compiles.get(0).path("action").asText()).isEqualTo("compile");
+    }
+
+    @Test
     void duplicateAndJavaCallsAreSpans() throws Exception {
         Scenario scenario = run("/java.cfm");
         assertThat(scenario.spansWithAction("duplicate"))

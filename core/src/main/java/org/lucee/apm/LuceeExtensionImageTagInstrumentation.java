@@ -1,6 +1,7 @@
 package org.lucee.apm;
 
 import static net.bytebuddy.matcher.ElementMatchers.named;
+import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
 
 import java.io.File;
 import java.util.Arrays;
@@ -13,10 +14,14 @@ import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.matcher.ElementMatcher;
 
 public class LuceeExtensionImageTagInstrumentation extends LuceeInstrumentation {
-    // org.lucee.extension.image.tag.Image#doStartTag
+    // org.lucee.extension.image.tag.Image#doStartTag. The extension for Lucee 7 and later (3.x) has one class for each
+    // servlet API: tag.jakarta.Image (the one Lucee 7 uses) and tag.javax.Image. The fields are the same.
     @Override
     public ElementMatcher<? super TypeDescription> getTypeMatcher() {
-        return named("org.lucee.extension.image.tag.Image");
+        return namedOneOf(
+                "org.lucee.extension.image.tag.Image",
+                "org.lucee.extension.image.tag.jakarta.Image",
+                "org.lucee.extension.image.tag.javax.Image");
     }
 
     @Override
