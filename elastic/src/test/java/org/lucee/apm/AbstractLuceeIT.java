@@ -198,6 +198,33 @@ abstract class AbstractLuceeIT {
         assertThat(scenario.spans.size()).isLessThan(20);
     }
 
+    /**
+     * The internal request releases its own page context, inside the request: what the request has added up so far is not
+     * its. The lookups before and after it are on the transaction, and none on the internal request.
+     */
+    @Test
+    void internalRequestDoesNotTakeWhatTheRequestAddedUp() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(extraJavaOpts().contains("lucee.apm.unscoped.enabled=true"));
+        Scenario scenario = run("/stats-internal.cfm");
+        assertThat(scenario.body).as(scenario.toString()).contains("200");
+        assertThat(scenario.spansWithAction("internalRequest"))
+                .as(scenario.toString())
+                .isNotEmpty();
+        long lookups = scenario.transaction
+                .path("context")
+                .path("tags")
+                .path("lucee_unscoped_lookups")
+                .asLong();
+        // 450 iterations, each looks up two variables at least: before the fix the transaction only had the 50 of the
+        // end
+        assertThat(lookups).as("lookups of the transaction in " + scenario).isGreaterThan(600);
+        for (JsonNode span : scenario.spans) {
+            assertThat(span.path("context").path("tags").has("lucee_unscoped_lookups"))
+                    .as("the span " + span.path("action").asText() + " carries the totals of the request")
+                    .isFalse();
+        }
+    }
+
     /** Off by default: the same page reports none of it. */
     @Test
     void measuringInstrumentationsAreOffByDefault() throws Exception {
