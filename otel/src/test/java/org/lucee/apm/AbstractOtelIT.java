@@ -148,6 +148,29 @@ abstract class AbstractOtelIT {
         assertThat(run.server().attribute("lucee.page_load.slowest")).endsWith(".cfm");
     }
 
+    /**
+     * The internal request releases its own page context, inside the request: what the request has added up so far is not
+     * its. The lookups before and after it are on the server span of the request, and none on the internal request.
+     */
+    @Test
+    void internalRequestDoesNotTakeWhatTheRequestAddedUp() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(extraJavaOpts().contains("lucee-unscoped.enabled=true"));
+        Run run = run("/stats-internal.cfm");
+        assertThat(run.body).as(run.toString()).contains("200");
+        assertThat(run.withAction("internalRequest")).as(run.toString()).isNotEmpty();
+        // 450 iterations, each looks up two variables at least: before the fix the request only had the 50 of the end
+        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.lookups")))
+                .as("lookups of the request in " + run)
+                .isGreaterThan(600);
+        for (OtelSpans.Span span : run.spans.all) {
+            if (span != run.server()) {
+                assertThat(span.attribute("lucee.unscoped.lookups"))
+                        .as("the span " + span.name() + " carries the totals of the request")
+                        .isNull();
+            }
+        }
+    }
+
     @Test
     void lockSpanIsAnInternalSpanOfTheRequest() throws Exception {
         Run run = run("/lock.cfm");
