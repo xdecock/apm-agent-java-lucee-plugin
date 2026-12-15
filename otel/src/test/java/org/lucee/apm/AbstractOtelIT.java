@@ -134,17 +134,24 @@ abstract class AbstractOtelIT {
         assertThat(run.server().attribute("lucee.page_load.count")).isNull();
     }
 
+    /** The number that the server span of the request carries: a missing attribute is a failure that says which. */
+    private static long numberAttribute(Run run, String name) {
+        assertThat(run.server()).as("the server span of " + run).isNotNull();
+        String value = run.server().attribute(name);
+        assertThat(value)
+                .as("attribute " + name + " of the server span in " + run)
+                .isNotNull();
+        return Long.parseLong(value);
+    }
+
     /** With the measuring instrumentations on: what the request added up is on its server span. */
     @Test
     void requestReportsWhatTheMeasuringInstrumentationsAddedUp() throws Exception {
         org.junit.jupiter.api.Assumptions.assumeTrue(extraJavaOpts().contains("lucee-unscoped.enabled=true"));
         Run run = run("/stats.cfm");
-        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.lookups")))
-                .isGreaterThan(500);
-        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.total_us")))
-                .isGreaterThan(0);
-        assertThat(Long.parseLong(run.server().attribute("lucee.page_load.count")))
-                .isGreaterThanOrEqualTo(1);
+        assertThat(numberAttribute(run, "lucee.unscoped.lookups")).isGreaterThan(500);
+        assertThat(numberAttribute(run, "lucee.unscoped.total_us")).isGreaterThan(0);
+        assertThat(numberAttribute(run, "lucee.page_load.count")).isGreaterThanOrEqualTo(1);
         assertThat(run.server().attribute("lucee.page_load.slowest")).endsWith(".cfm");
     }
 
@@ -159,7 +166,7 @@ abstract class AbstractOtelIT {
         assertThat(run.body).as(run.toString()).contains("200");
         assertThat(run.withAction("internalRequest")).as(run.toString()).isNotEmpty();
         // 450 iterations, each looks up two variables at least: before the fix the request only had the 50 of the end
-        assertThat(Long.parseLong(run.server().attribute("lucee.unscoped.lookups")))
+        assertThat(numberAttribute(run, "lucee.unscoped.lookups"))
                 .as("lookups of the request in " + run)
                 .isGreaterThan(600);
         for (OtelSpans.Span span : run.spans.all) {
