@@ -15,7 +15,9 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -84,6 +86,7 @@ abstract class AbstractOtelIT {
                         MountableFile.forHostPath(System.getProperty("extension.jar")),
                         "/agent/extensions/lucee-extension.jar")
                 .withCopyFileToContainer(MountableFile.forClasspathResource("webroot"), "/var/www")
+                .withEnv(extraEnv())
                 .withEnv(
                         "LUCEE_JAVA_OPTS",
                         "-Xms64m -Xmx768m -javaagent:/agent/opentelemetry-javaagent.jar"
@@ -94,8 +97,20 @@ abstract class AbstractOtelIT {
                                 // spans are exported as soon as they are complete
                                 + " -Dotel.bsp.schedule.delay=100")
                 .withStartupTimeout(Duration.ofMinutes(5))
-                .waitingFor(Wait.forHttp("/ok.cfm").forPort(HTTP_PORT).forStatusCode(200));
+                .waitingFor(ready());
         lucee.start();
+    }
+
+    private org.testcontainers.containers.wait.strategy.HttpWaitStrategy ready() {
+        org.testcontainers.containers.wait.strategy.HttpWaitStrategy ready =
+                Wait.forHttp("/ok.cfm").forPort(HTTP_PORT).forStatusCode(200);
+        if (spreadsheetClass()) {
+            // the first request waits for the installation of the extension, and the connection is dropped until it is
+            // done.
+            // The timeout of the container is lost when the strategy is replaced: it is set on the strategy
+            ready.withReadTimeout(Duration.ofMinutes(4)).withStartupTimeout(Duration.ofMinutes(5));
+        }
+        return ready;
     }
 
     @AfterAll
@@ -123,6 +138,35 @@ abstract class AbstractOtelIT {
     /** More options of the JVM of Lucee: the subclasses that switch on the experimental instrumentations. */
     String extraJavaOpts() {
         return "";
+    }
+
+    /**
+     * The spreadsheet extension of Lucee (cfspreadsheet), pinned: the image installs it when it starts, from the extension
+     * provider of Lucee. The images do not have it, and only the classes that need it (the *SpreadsheetOtelIT) ask for it.
+     */
+    static final String SPREADSHEET_EXTENSION = "037A27FF-0B80-4CBA-B954BEBD790B460E;version=3.0.5";
+
+    /** Environment of the container: the subclasses that need an extension of Lucee. */
+    java.util.Map<String, String> extraEnv() {
+        return java.util.Collections.emptyMap();
+    }
+
+    /** The classes of the spreadsheets run the tests of the spreadsheets (and the check of the logs), the others do not. */
+    private boolean spreadsheetClass() {
+        return extraEnv().containsKey("LUCEE_EXTENSIONS");
+    }
+
+    @BeforeEach
+    void testsOfTheConfiguration(TestInfo info) {
+        boolean needsTheExtension = info.getTags().contains("spreadsheet");
+        if (spreadsheetClass()) {
+            org.junit.jupiter.api.Assumptions.assumeTrue(
+                    needsTheExtension || info.getTestMethod().get().getName().startsWith("zz"),
+                    "this class has the spreadsheet extension, and only runs what is about it");
+        } else {
+            org.junit.jupiter.api.Assumptions.assumeFalse(
+                    needsTheExtension, "needs the spreadsheet extension: see the *SpreadsheetOtelIT classes");
+        }
     }
 
     /** Off by default: the same page reports none of it. */
@@ -276,6 +320,20 @@ abstract class AbstractOtelIT {
                     .as(span.attribute("lucee.span.action") + " is inside another resource span")
                     .doesNotContain(span.parentId());
         }
+    }
+
+    /** A spreadsheet that is written is one span, whatever the format (the xlsx writes nest). */
+    @Test
+    @Tag("spreadsheet")
+    void spreadsheetWritesAreOneSpanEach() throws Exception {
+        Run run = run("/spreadsheet.cfm");
+        assertThat(run.body).as(run.toString()).contains("xls ok").contains("xlsx ok");
+        List<OtelSpans.Span> writes = run.withAction("spreadsheet-write");
+        assertThat(writes).as(run.toString()).hasSize(2);
+        assertThat(writes.stream().map(OtelSpans.Span::name).collect(java.util.stream.Collectors.toList()))
+                .as(run.toString())
+                .anyMatch(n -> n.equals("Write HSSFWorkbook"))
+                .anyMatch(n -> n.startsWith("Write ") && n.contains("XSSF"));
     }
 
     @Test

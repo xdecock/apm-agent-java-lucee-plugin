@@ -168,8 +168,10 @@ agent supplies its own `Tracing` with the same methods (`ElasticModuleTest` and 
 - `LuceeVersionMatrixTest` (core) loads the real Lucee jar of a line and asserts that every instrumentation matches a method of it, so that a
   Lucee change that breaks a matcher is found by the tests and not in production. It does not look at the classes that the core jar does not
   have: the image tag and the spreadsheets and, from 7.1, the mail. The integration tests cover the image tag (the extension is in the images,
-  its tag class is named differently from Lucee 7 on: `ImageTagMatcherTest` pins the names) and the mail. The spreadsheets have no
-  integration test: the images do not have the extension, and it would have to be downloaded when the tests run.
+  its tag class is named differently from Lucee 7 on: `ImageTagMatcherTest` pins the names) and the mail.
+- `Lucee53SpreadsheetIT`, `62`, `71`, `80` (and the `…SpreadsheetOtelIT` ones) cover the spreadsheets: the images do not have the extension,
+  so the container installs it when it starts (`LUCEE_EXTENSIONS`, `cfspreadsheet` 3.0.5, downloaded from the extension provider of Lucee).
+  Only the test of the spreadsheets and the check of the logs run in these classes, and the spreadsheet test is skipped in all the others.
 - `Lucee71StatsIT` and `Lucee71StatsOtelIT` are Lucee 7.1 with the measuring instrumentations switched on, and run the other tests too.
 
 ## Notes
