@@ -1,0 +1,15 @@
+{
+    "name": "Lucee APM launcher",
+    "slug": "commandbox-lucee-apm",
+    "version": "0.1.0-rc1",
+    "author": "Xavier De Cock",
+    "location": "forgeboxStorage",
+    "homepage": "https://github.com/xdecock/apm-agent-java-lucee-plugin",
+    "documentation": "https://github.com/xdecock/apm-agent-java-lucee-plugin#readme",
+    "repository": { "type": "git", "URL": "https://github.com/xdecock/apm-agent-java-lucee-plugin" },
+    "bugs": "https://github.com/xdecock/apm-agent-java-lucee-plugin/issues",
+    "shortDescription": "Starts Lucee with an Elastic or OpenTelemetry APM agent and the Lucee instrumentations (proof of concept)",
+    "type": "commandbox-modules",
+    "license": [ { "type": "Apache-2.0", "URL": "https://www.apache.org/licenses/LICENSE-2.0" } ],
+    "ignore": [ "build.sh", "target/**" ]
+}
