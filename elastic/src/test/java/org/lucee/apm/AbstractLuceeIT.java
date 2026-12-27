@@ -108,37 +108,19 @@ abstract class AbstractLuceeIT {
         return "";
     }
 
-    /**
-     * The spreadsheet extension of Lucee (cfspreadsheet), pinned: the image installs it when it starts, from the extension
-     * provider of Lucee. The images do not have it, and only the classes that need it (the *SpreadsheetIT) ask for it.
-     */
-    static final String SPREADSHEET_EXTENSION = "037A27FF-0B80-4CBA-B954BEBD790B460E;version=3.0.5";
-
-    /** Environment of the container: the subclasses that need an extension of Lucee. */
-    java.util.Map<String, String> extraEnv() {
-        return java.util.Collections.emptyMap();
-    }
-
-    /** The classes of the spreadsheets run the tests of the spreadsheets (and the check of the logs), the others do not. */
-    private boolean spreadsheetClass() {
-        return extraEnv().containsKey("LUCEE_EXTENSIONS");
+    /** Whether the container gets the spreadsheet extension: the *Spreadsheet*IT classes, see {@link SpreadsheetSupport}. */
+    boolean withSpreadsheetExtension() {
+        return false;
     }
 
     @BeforeEach
     void testsOfTheConfiguration(TestInfo info) {
-        boolean needsTheExtension = info.getTags().contains("spreadsheet");
-        if (spreadsheetClass()) {
-            org.junit.jupiter.api.Assumptions.assumeTrue(
-                    needsTheExtension || info.getTestMethod().get().getName().startsWith("zz"),
-                    "this class has the spreadsheet extension, and only runs what is about it");
-        } else {
-            org.junit.jupiter.api.Assumptions.assumeFalse(
-                    needsTheExtension, "needs the spreadsheet extension: see the *SpreadsheetIT classes");
-        }
+        SpreadsheetSupport.assumeRuns(withSpreadsheetExtension(), info.getTags());
     }
 
     @BeforeAll
     void startContainers() {
+        SpreadsheetSupport.assumeClassRuns(withSpreadsheetExtension());
         apm = new MockApmServer().withNetwork(Network.SHARED).withNetworkAliases("apm-server");
         apm.start();
 
@@ -158,7 +140,6 @@ abstract class AbstractLuceeIT {
                         MountableFile.forHostPath(System.getProperty("plugin.jar")), "/agent/plugins/lucee-plugin.jar")
                 .withEnv("ELASTIC_APM_PLUGINS_DIR", "/agent/plugins")
                 .withCopyFileToContainer(MountableFile.forClasspathResource("webroot"), "/var/www")
-                .withEnv(extraEnv())
                 .withEnv("LUCEE_JAVA_OPTS", "-Xms64m -Xmx768m -javaagent:" + AGENT_IN_CONTAINER + " " + extraJavaOpts())
                 .withEnv("ELASTIC_APM_SERVER_URL", "http://apm-server:8080")
                 .withEnv("ELASTIC_APM_SERVICE_NAME", "lucee-it")
@@ -171,13 +152,16 @@ abstract class AbstractLuceeIT {
                 .withEnv("ELASTIC_APM_LOG_LEVEL", "DEBUG")
                 .withStartupTimeout(Duration.ofMinutes(5))
                 .waitingFor(ready());
+        if (withSpreadsheetExtension()) {
+            SpreadsheetSupport.withExtension(lucee);
+        }
         lucee.start();
     }
 
     private org.testcontainers.containers.wait.strategy.HttpWaitStrategy ready() {
         org.testcontainers.containers.wait.strategy.HttpWaitStrategy ready =
                 Wait.forHttp("/ok.cfm").forPort(HTTP_PORT).forStatusCode(200);
-        if (spreadsheetClass()) {
+        if (withSpreadsheetExtension()) {
             // the first request waits for the installation of the extension, and the connection is dropped until it is
             // done.
             // The timeout of the container is lost when the strategy is replaced: it is set on the strategy
@@ -378,7 +362,7 @@ abstract class AbstractLuceeIT {
 
     /** A spreadsheet that is written is one span, whatever the format (the xlsx writes nest). */
     @Test
-    @Tag("spreadsheet")
+    @Tag(SpreadsheetSupport.TAG)
     void spreadsheetWritesAreOneSpanEach() throws Exception {
         Scenario scenario = run("/spreadsheet.cfm");
         assertThat(scenario.body).as(scenario.toString()).contains("xls ok").contains("xlsx ok");
@@ -520,6 +504,7 @@ abstract class AbstractLuceeIT {
      * neither the agent nor the plugin logged a warning or an error (the first failures that an advice swallows are warnings).
      */
     @Test
+    @Tag(SpreadsheetSupport.LOG_TAG)
     void zzNothingFailedInTheInstrumentation() {
         List<String> failures = lucee.getLogs()
                 .lines()

@@ -111,8 +111,8 @@ jobs:
       fail-fast: false
       matrix:
         # 71Stats: Lucee 7.1 with the measuring instrumentations switched on.
-        # <line>Spreadsheet: the line with the spreadsheet extension, which the image installs when it starts (it is
-        # downloaded from the extension provider of Lucee): only the test of the spreadsheets runs
+        # <line>Spreadsheet: the line with the spreadsheet extension (downloaded once from the extension provider
+        # of Lucee, cached below, and copied into the container): only the test of the spreadsheets runs
         lucee: ['53', '54', '60', '61', '62', '70', '71', '71Stats', '80', '53Spreadsheet', '62Spreadsheet', '71Spreadsheet', '80Spreadsheet']
     steps:
       - uses: actions/checkout@v7
@@ -127,6 +127,13 @@ jobs:
           cache-dependency-path: |
             **/pom.xml
             .github/workflows/ci.yml
+      - name: Lucee extensions cache
+        # the spreadsheet extension (.lex) that the *Spreadsheet*IT classes copy into the container, see SpreadsheetSupport
+        if: ${{ endsWith(matrix.lucee, 'Spreadsheet') }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/lucee-apm-it
+          key: lucee-extensions-${{ hashFiles('elastic/src/test/java/org/lucee/apm/SpreadsheetSupport.java') }}
       - name: Verify
         run: .github/scripts/mvnw-retry.sh -B -Dspotless.check.skip=true verify -pl elastic -am -Dit.test='Lucee${{ matrix.lucee }}IT'
       - name: Test reports
@@ -158,6 +165,13 @@ jobs:
           cache-dependency-path: |
             **/pom.xml
             .github/workflows/ci.yml
+      - name: Lucee extensions cache
+        # the spreadsheet extension (.lex) that the *Spreadsheet*IT classes copy into the container, see SpreadsheetSupport
+        if: ${{ endsWith(matrix.lucee, 'Spreadsheet') }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/lucee-apm-it
+          key: lucee-extensions-${{ hashFiles('elastic/src/test/java/org/lucee/apm/SpreadsheetSupport.java') }}
       - name: Verify
         run: .github/scripts/mvnw-retry.sh -B -Dspotless.check.skip=true verify -pl otel -am -Dit.test='Lucee${{ matrix.lucee }}OtelIT'
       - name: Test reports

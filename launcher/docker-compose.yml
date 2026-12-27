@@ -1,0 +1,29 @@
+# Lucee with an APM agent and this project's instrumentations. Run ./fetch-agents.sh first.
+#   docker compose --profile elastic up    (Elastic agent: ELASTIC_APM_SERVER_URL, ELASTIC_APM_SECRET_TOKEN...)
+#   docker compose --profile otel up       (OpenTelemetry agent: OTEL_EXPORTER_OTLP_ENDPOINT...)
+# Lucee is on http://localhost:8888
+services:
+  lucee-elastic:
+    profiles: [elastic]
+    image: lucee/lucee:${LUCEE_TAG:-6.2}
+    ports: ["8888:8888"]
+    volumes:
+      - ./agents/elastic:/agent:ro
+    environment:
+      LUCEE_JAVA_OPTS: "-javaagent:/agent/elastic-apm-agent.jar"
+      ELASTIC_APM_PLUGINS_DIR: /agent/plugins
+      ELASTIC_APM_SERVICE_NAME: ${APM_SERVICE_NAME:-lucee}
+      ELASTIC_APM_SERVER_URL: ${ELASTIC_APM_SERVER_URL:-http://host.docker.internal:8200}
+      ELASTIC_APM_SECRET_TOKEN: ${ELASTIC_APM_SECRET_TOKEN:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  lucee-otel:
+    profiles: [otel]
+    image: lucee/lucee:${LUCEE_TAG:-6.2}
+    ports: ["8888:8888"]
+    volumes:
+      - ./agents/otel:/agent:ro
+    environment:
+      LUCEE_JAVA_OPTS: "-javaagent:/agent/opentelemetry-javaagent.jar -Dotel.javaagent.extensions=/agent/extensions/lucee-apm-otel-extension.jar"
+      OTEL_SERVICE_NAME: ${APM_SERVICE_NAME:-lucee}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://host.docker.internal:4318}
+    extra_hosts: ["host.docker.internal:host-gateway"]
