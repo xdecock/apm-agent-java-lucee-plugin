@@ -1,8 +1,8 @@
-<!--- the spreadsheet extension (cfspreadsheet) is installed by the image when the test class asks for it: an xls and an xlsx --->
+<!--- the spreadsheet extension (cfspreadsheet) is installed in the image by the test class (see SpreadsheetSupport): an xls and an xlsx --->
 <cfscript>
 tmp = getTempDirectory() & "apm-sheet-" & createUUID();
-directoryCreate(tmp);
 try {
+    directoryCreate(tmp);
     xls = spreadsheetNew("Sheet1");
     spreadsheetSetCellValue(xls, "a", 1, 1);
     spreadsheetWrite(xls, tmp & "/a.xls", true);
@@ -12,6 +12,8 @@ try {
     spreadsheetWrite(xlsx, tmp & "/b.xlsx", true);
     writeOutput("xlsx ok");
 } finally {
-    directoryDelete(tmp, true);
+    if (directoryExists(tmp)) {
+        directoryDelete(tmp, true);
+    }
 }
 </cfscript>

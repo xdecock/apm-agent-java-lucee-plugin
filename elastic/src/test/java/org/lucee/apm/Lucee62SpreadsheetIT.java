@@ -7,7 +7,7 @@ public class Lucee62SpreadsheetIT extends AbstractLuceeIT {
     }
 
     @Override
-    java.util.Map<String, String> extraEnv() {
-        return java.util.Collections.singletonMap("LUCEE_EXTENSIONS", SPREADSHEET_EXTENSION);
+    boolean withSpreadsheetExtension() {
+        return true;
     }
 }

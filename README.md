@@ -169,9 +169,15 @@ agent supplies its own `Tracing` with the same methods (`ElasticModuleTest` and 
   Lucee change that breaks a matcher is found by the tests and not in production. It does not look at the classes that the core jar does not
   have: the image tag and the spreadsheets and, from 7.1, the mail. The integration tests cover the image tag (the extension is in the images,
   its tag class is named differently from Lucee 7 on: `ImageTagMatcherTest` pins the names) and the mail.
-- `Lucee53SpreadsheetIT`, `62`, `71`, `80` (and the `…SpreadsheetOtelIT` ones) cover the spreadsheets: the images do not have the extension,
-  so the container installs it when it starts (`LUCEE_EXTENSIONS`, `cfspreadsheet` 3.0.5, downloaded from the extension provider of Lucee).
-  Only the test of the spreadsheets and the check of the logs run in these classes, and the spreadsheet test is skipped in all the others.
+- `Lucee53SpreadsheetIT`, `62`, `71`, `80` (and the `…SpreadsheetOtelIT` ones) cover the spreadsheets: the images do not have the extension
+  (`cfspreadsheet` 3.0.5), so these classes give it to the container. The test of the spreadsheets (tag `spreadsheet`) and the check of
+  the logs (tag `log-check`) are the only ones that run in these classes, and the tests tagged `spreadsheet` are skipped in all the others.
+  The logic is in `SpreadsheetSupport` (the same file in `elastic` and `otel`).
+  - Skip: `-Dlucee.it.spreadsheet.skip=true` skips the spreadsheet classes (no container is started) and the spreadsheet test.
+  - Cache: the `.lex` is downloaded once from the extension provider of Lucee into `~/.cache/lucee-apm-it` (change it with
+    `-Dlucee.it.extension.cache=<dir>`; delete the file to fetch it again) and copied into `/opt/lucee/server/lucee-server/deploy`,
+    where Lucee installs it when it starts. If the download fails, the container installs it itself (`LUCEE_EXTENSIONS`), which
+    can take minutes: hence the long timeouts of these classes. CI caches the directory.
 - `Lucee71StatsIT` and `Lucee71StatsOtelIT` are Lucee 7.1 with the measuring instrumentations switched on, and run the other tests too.
 
 ## Notes

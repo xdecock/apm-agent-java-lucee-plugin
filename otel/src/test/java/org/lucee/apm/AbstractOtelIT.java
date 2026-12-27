@@ -65,6 +65,7 @@ abstract class AbstractOtelIT {
 
     @BeforeAll
     void startContainers() {
+        SpreadsheetSupport.assumeClassRuns(withSpreadsheetExtension());
         // the page of cfhttp calls apm-server:8080
         echo = new EchoServer().withNetwork(Network.SHARED).withNetworkAliases("apm-server");
         echo.start();
@@ -86,7 +87,6 @@ abstract class AbstractOtelIT {
                         MountableFile.forHostPath(System.getProperty("extension.jar")),
                         "/agent/extensions/lucee-extension.jar")
                 .withCopyFileToContainer(MountableFile.forClasspathResource("webroot"), "/var/www")
-                .withEnv(extraEnv())
                 .withEnv(
                         "LUCEE_JAVA_OPTS",
                         "-Xms64m -Xmx768m -javaagent:/agent/opentelemetry-javaagent.jar"
@@ -98,13 +98,16 @@ abstract class AbstractOtelIT {
                                 + " -Dotel.bsp.schedule.delay=100")
                 .withStartupTimeout(Duration.ofMinutes(5))
                 .waitingFor(ready());
+        if (withSpreadsheetExtension()) {
+            SpreadsheetSupport.withExtension(lucee);
+        }
         lucee.start();
     }
 
     private org.testcontainers.containers.wait.strategy.HttpWaitStrategy ready() {
         org.testcontainers.containers.wait.strategy.HttpWaitStrategy ready =
                 Wait.forHttp("/ok.cfm").forPort(HTTP_PORT).forStatusCode(200);
-        if (spreadsheetClass()) {
+        if (withSpreadsheetExtension()) {
             // the first request waits for the installation of the extension, and the connection is dropped until it is
             // done.
             // The timeout of the container is lost when the strategy is replaced: it is set on the strategy
@@ -140,33 +143,14 @@ abstract class AbstractOtelIT {
         return "";
     }
 
-    /**
-     * The spreadsheet extension of Lucee (cfspreadsheet), pinned: the image installs it when it starts, from the extension
-     * provider of Lucee. The images do not have it, and only the classes that need it (the *SpreadsheetOtelIT) ask for it.
-     */
-    static final String SPREADSHEET_EXTENSION = "037A27FF-0B80-4CBA-B954BEBD790B460E;version=3.0.5";
-
-    /** Environment of the container: the subclasses that need an extension of Lucee. */
-    java.util.Map<String, String> extraEnv() {
-        return java.util.Collections.emptyMap();
-    }
-
-    /** The classes of the spreadsheets run the tests of the spreadsheets (and the check of the logs), the others do not. */
-    private boolean spreadsheetClass() {
-        return extraEnv().containsKey("LUCEE_EXTENSIONS");
+    /** Whether the container gets the spreadsheet extension: the *Spreadsheet*IT classes, see {@link SpreadsheetSupport}. */
+    boolean withSpreadsheetExtension() {
+        return false;
     }
 
     @BeforeEach
     void testsOfTheConfiguration(TestInfo info) {
-        boolean needsTheExtension = info.getTags().contains("spreadsheet");
-        if (spreadsheetClass()) {
-            org.junit.jupiter.api.Assumptions.assumeTrue(
-                    needsTheExtension || info.getTestMethod().get().getName().startsWith("zz"),
-                    "this class has the spreadsheet extension, and only runs what is about it");
-        } else {
-            org.junit.jupiter.api.Assumptions.assumeFalse(
-                    needsTheExtension, "needs the spreadsheet extension: see the *SpreadsheetOtelIT classes");
-        }
+        SpreadsheetSupport.assumeRuns(withSpreadsheetExtension(), info.getTags());
     }
 
     /** Off by default: the same page reports none of it. */
@@ -324,7 +308,7 @@ abstract class AbstractOtelIT {
 
     /** A spreadsheet that is written is one span, whatever the format (the xlsx writes nest). */
     @Test
-    @Tag("spreadsheet")
+    @Tag(SpreadsheetSupport.TAG)
     void spreadsheetWritesAreOneSpanEach() throws Exception {
         Run run = run("/spreadsheet.cfm");
         assertThat(run.body).as(run.toString()).contains("xls ok").contains("xlsx ok");
@@ -472,6 +456,7 @@ abstract class AbstractOtelIT {
 
     /** Runs last by name: whatever the pages did, the agent did not log a failure of an advice, a helper or a class. */
     @Test
+    @Tag(SpreadsheetSupport.LOG_TAG)
     void zzNothingFailedInTheInstrumentation() {
         List<String> failures = lucee.getLogs()
                 .lines()
