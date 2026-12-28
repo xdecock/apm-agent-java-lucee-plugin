@@ -130,7 +130,7 @@ jobs:
       - name: Lucee extensions cache
         # the spreadsheet extension (.lex) that the *Spreadsheet*IT classes copy into the container, see SpreadsheetSupport
         if: ${{ endsWith(matrix.lucee, 'Spreadsheet') }}
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/lucee-apm-it
           key: lucee-extensions-${{ hashFiles('elastic/src/test/java/org/lucee/apm/SpreadsheetSupport.java') }}
@@ -168,7 +168,7 @@ jobs:
       - name: Lucee extensions cache
         # the spreadsheet extension (.lex) that the *Spreadsheet*IT classes copy into the container, see SpreadsheetSupport
         if: ${{ endsWith(matrix.lucee, 'Spreadsheet') }}
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/lucee-apm-it
           key: lucee-extensions-${{ hashFiles('elastic/src/test/java/org/lucee/apm/SpreadsheetSupport.java') }}
