@@ -1,7 +1,7 @@
 {
     "name": "Lucee APM launcher",
     "slug": "commandbox-lucee-apm",
-    "version": "0.1.0-rc1",
+    "version": "0.1.0-rc2",
     "author": "Xavier De Cock",
     "location": "forgeboxStorage",
     "homepage": "https://github.com/xdecock/apm-agent-java-lucee-plugin",
